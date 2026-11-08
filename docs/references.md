@@ -16,16 +16,89 @@ How facts are marked:
 
 - **Author:** the author has a copy of a Star Blazers game. Star Blazers is the
   US name of the anime *Space Battleship Yamato*.
-- **Which game: TBD.** Several exist, so the title matters. Web search found:
-  - *Star Blazers Fleet Battle System* (1997, Musashi Enterprises and Voyager
-    Entertainment, designer Keith A. Johannsen): a miniatures game of fleet
-    combat on a hex grid, 2 to 6 players, played with counters or miniatures.
-    Web.
-  - *Star Blazers* (1980, Mondadori Giochi): a simpler hex-and-counter board
-    game where players use escort ships to delay the Yamato with mines and
-    missiles, with a spinner for movement and combat. Web.
-  - Bandai's "If" series war simulation games (1981 and 1983). Web.
-- **Worth borrowing: TBD.**
+- **Which game:** *Star Blazers Fleet Battle System: Tactical Space Combat
+  Rules*, a **printed copy of the rulebook** (not the miniatures). **Author:**
+  its label reads "Based on the classic animated SF series from Voyager
+  Entertainment". That is game 1 in the list below. Since the author has the
+  rules text, it is the best source here for real movement and combat rules:
+  the notes below are only what the web says about the game.
+- At least six Star Blazers tabletop games exist (below). Details about them are
+  from the fan site Our Star Blazers (the "Vault" articles, posted 2013 by Tim
+  Eldred) and from game listings, all **Web**, unchecked against the games
+  themselves. The fan site says it is unofficial.
+- Not to be confused with *Starblazer Adventures* (Cubicle 7, 2008), a
+  role-playing game based on a different property, the British *Starblazer*
+  comic.
+
+**The games, roughly in order of how much they match ours**
+
+1. *Star Blazers Fleet Battle System* (1997, Musashi Enterprises; Voyager
+   Entertainment is also credited; designer Keith Johannsen). A miniatures
+   wargame of fleet battles from the series, with nearly 60 models across four
+   fleets (Earth Defense Forces, Gamilon, Comet Empire, Dark Nebula Empire).
+   - Pewter miniatures; cardboard counters are printed in the rulebooks.
+   - "Can be played on any type of hex map or with rulers to measure out
+     weapons ranges and movement distances."
+   - Typically a dozen or fewer ships a side; about an hour for a small game,
+     two to four hours for a large one.
+   - Design principle (the designer's words): "The inherent characteristics of
+     each space fleet in the story have been reproduced in the rules, but this
+     alone cannot guarantee victory for any of the sides." Skill and initiative
+     decide the game.
+   - Pre-written scenarios recreate anime battles; players are encouraged to
+     design their own. Module II (*The Dark Nebula Empire*) and a *Technical
+     Manual and Warship Recognition Guide* (1998) followed.
+   - Reviewers disagree on complexity: one called it very simple and aimed at a
+     young audience, another found it detailed and possibly overwhelming for
+     new players.
+   - The designer's article has **no rules detail**. A review on The Miniatures
+     Page and the rulebooks themselves are the sources for movement and combat.
+2. *Star Blazers* board game (Mondadori Giochi, Italy, listed as 1980). A
+   two-player hex-board game: the Argo must reach Iscandar and return within a
+   turn limit (sources say 26 turns and 52 moves, one move per week; they
+   disagree) while Gamilas tries to delay it.
+   - Argo can warp across some areas, and there are clusters of impassable
+     asteroids.
+   - Gamilas can lay mines, which only block the way, and both sides fire
+     limited missiles. Missiles destroy the Black Tiger squadrons for good,
+     but only delay the Argo, by damage from random event cards.
+   - Destroyed Gamilas ships are reborn on their home planet, where ships also
+     re-arm. Argo starts with limited supplies.
+   - Described as very simple and aimed at young players, but a challenge for
+     the Argo side against an experienced opponent.
+3. Bandai "If" series: *Space Battleship Yamato* (December 1981, covers the
+   story through Yamato III) and *Final Yamato* (February 1983, one film). Boxed
+   games with cardboard chips, space maps, dice, rulebooks and scenario books.
+   Space fleet actions only (no ground combat). The designers say the rules were
+   kept easy, Yamato gets special advantage rules because "Yamato itself should
+   be treated as the hero," yet it can still lose. Hex use and player count are
+   not stated.
+4. *Star Blazers Fleet Simulator* (Karl Hiesterman, printed in *Space Gamer /
+   Fantasy Gamer* #80, Oct/Nov 1987). A tactical simulator written for the
+   Mechanic Collection model kits sold by Twentieth Century Imports. The whole
+   game was printed in the magazine, which gave it a favorable review. No rules
+   detail found.
+5. *Star Blazers: A Solitaire Game of the Quest for Iscandar* (2023, Bonsai
+   Games, designer Yasushi Nakaguro). One listing says the original was created
+   in 1983. The player is Captain Okita, taking the Yamato to Iscandar and back.
+6. A fan-made Star Blazers Monopoly (not a real design reference).
+
+**A link to Star Frontiers:** a reader comment on the fan site says a huge
+Yamato / Star Blazers space battle was once run at GenCon using the *Star
+Frontiers: Knight Hawks* system "with a minor tweak adding weapon firing arcs",
+played with models on a floor too large for a table. That is anecdotal (one
+commenter, no date or organizer), but it shows Knight Hawks was used for a
+Yamato-style fleet game.
+
+**Why it matters here:** the setting is about big capital ships and the
+"hero ship" idea (one ship the story is about), and the Fleet Battle System is a
+hex-based fleet game that lets you measure by rulers or hexes. It is a
+reference for fleet-scale play, which we may want later. Our first prototype is
+two ships.
+
+- **Worth borrowing: TBD.** Questions to answer from the author's rulebook: how
+  does movement work (hexes or rulers, facing, speed), how are weapons, ranges
+  and arcs handled, how is damage tracked, and how are ships rated?
 
 ### Star Frontiers, and its Knight Hawks supplement
 
@@ -80,6 +153,32 @@ How facts are marked:
   are building, so its movement, fighter and ship-system rules are good
   comparisons for our hex combat layer.
 - **Worth borrowing: TBD.**
+
+### Star Fleet Battles (Task Force Games, 1979)
+
+- **Author:** the Star Trek tabletop space combat game. The author thinks they
+  have a copy (not confirmed which edition) but has never played it, so
+  nothing here comes from play experience.
+- **Web:** released in 1979 as Task Force Game #4, a "pocket game" sold in a
+  ziplock bag (the same format as the first *Starfire*), designed by Stephen V.
+  Cole, who also designed *Starfire*. Cole and Allen Eldridge founded Task Force
+  Games in 1978. Cole left in 1983 to form Amarillo Design Bureau, which
+  publishes the game today. It is a ship-to-ship combat simulation using
+  cardboard counters on a hex map.
+- **Claude's recollection, not checked:** its signature rules are written
+  **energy allocation** (a player plans where each ship's reactor output goes
+  for the whole turn: movement, shields, weapons) and movement in small
+  **impulses** within a turn, which interleaves the sides' actions. It has a
+  reputation for being very deep and very complex, and it used ship designs
+  from Franz Joseph's *Star Fleet Technical Manual*. Verify these against the
+  rulebook before relying on them.
+- **Why it matters here:** energy allocation is a plausible model for what the
+  crew at stations control in our design: a limited budget split across
+  movement, shields and weapons, with a real cost to each choice.
+- **Worth borrowing: TBD.**
+- **Other Star Trek tabletop space combat games** that Claude recalls but has
+  not checked: FASA's *Star Trek: Starship Tactical Combat Simulator* (early
+  1980s) and Wizkids' *Star Trek: Attack Wing*.
 
 ## Already referenced in the design and other projects
 
