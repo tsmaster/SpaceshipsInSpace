@@ -671,6 +671,65 @@ From the author's notes in the CWG2026 project (`turn_based.md`):
   locations.
 - **Formula D** and **Rallyman**: turn-based racing.
 
+## Mission-structure references (video games)
+
+The author enjoyed the mission structure of these space combat games and wants to
+consider it for the campaign layer. They are real-time first-person flight games,
+so we borrow the *structure around* the fights, not the combat. Notes below are
+from memory and unchecked; verify before relying on details.
+
+### Wing Commander (1990) and Wing Commander II (1991), Origin Systems
+
+- A campaign of missions grouped into a series of "systems" on a branching
+  tree: win or lose a mission and the story moves down a different branch, with
+  no game-over screen for an ordinary loss (a lost branch is harder, not final).
+- A fixed loop around every mission: ship-board lounge or bar (talk to
+  crewmates), briefing (objectives and nav points), launch, mission, landing,
+  debriefing, then a score screen with kills, medals and promotions.
+- Named wingmen with personalities and callsigns who fly with you; they can be
+  killed for good, and the story reacts to who is alive.
+- Worth borrowing: win-or-lose branching instead of retry-until-win, the
+  between-mission scene as the place for crew and story, permanent crew loss.
+
+### Star Wars: X-Wing (1993) and TIE Fighter (1994), LucasArts
+
+- A campaign in "tours of duty" of linked missions, with a briefing, a ship and
+  loadout choice, objectives, and a debriefing and pilot record.
+- Mission goals come in tiers (primary, secondary, bonus), so success has
+  degrees, not just win or lose, and the score depends on how many you met.
+- Wingmen can be given orders (cover me, attack my target, return to base).
+- TIE Fighter adds more story and a mission-by-mission narrative with hidden
+  secondary goals revealed by events in flight.
+- Worth borrowing: tiered objectives, order-giving to wingmen (a natural fit for
+  crew and squadron play), tour-of-duty chunks of story.
+
+### What the author remembers most: the payoff scenes
+
+- In Wing Commander, a string of successful missions was rewarded with a
+  cinematic showing the result, such as the people of a nearby planet freed from
+  an oppressive alien occupation. The author found this felt good: the fights
+  mattered to someone.
+- Worth borrowing: an explicit "consequence" beat after a mission arc, which
+  changes the state of a place on the map (occupied, contested, free), shown
+  with a short scene.
+
+### Crew in the cinematics (Star Wars: Zero Company)
+
+- The author notes that Zero Company puts the player's own named squad members
+  into story scenes, which integrates the player's characters into the
+  narrative. Worth borrowing for payoff scenes: cast scenes from the crew who
+  were actually there.
+
+### Why this matters for our design
+
+- It matches the crew-driven pillar: the "lounge between missions" is where crew
+  personality, relationships and scars live (`design.md` sections 3.5 and 4).
+- It supports short, readable encounters that fit one or two sittings.
+- It is a middle path between Pirates!'s open sandbox and a fixed story: a
+  mission tree with branching on results, plus optional side objectives.
+- Tension to resolve: a scripted mission tree against the Pirates!-style
+  rumor-driven generated missions (`design.md` section 8).
+
 ## Visual references
 
 See "Art direction" in `CLAUDE.md`: Asteroids and Tempest (vector arcade), laser

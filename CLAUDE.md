@@ -31,6 +31,11 @@ from UI.
   model inertia, drift, thrust or velocity vectors (avoid the Asteroids arcade
   feel; its vector *look* is fine). Movement limits are for drama and balance
   (turn rate by ship size, speed by class), not physics. See `design.md` 3.1.
+- **Combat rules first pass** (workbook answers, 2026-11-08; details in
+  `design.md` 3.1): flat turn budget per class, throttle that changes a little
+  per turn, crew skill plus hazard table for pushing limits, alternate whole
+  sides, free fire at any target, no special power-bank weapon yet, duel first,
+  asteroids then planets first. Tailing/overwatch/initiative to be explored.
 - **Ship interior grid: square tiles** (`core/grid/ship_layout.gd`). Two
   different grid representations is intentional.
 

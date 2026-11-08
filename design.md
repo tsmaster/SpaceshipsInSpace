@@ -44,6 +44,30 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
   feel to avoid, though its vector *look* is a visual reference). Any limits on
   movement should come from drama and balance (a big ship turns slowly, a
   fighter is nimble), not from simulated physics.
+- **[Decided] Combat rules, first pass** (from the space combat workbook, answered
+  2026-11-08; see `docs/space_combat_workbook.pdf`):
+  - **Turning:** a flat turn budget per ship class (Knight Hawks style): each ship
+    may change facing a limited number of hexsides during its move.
+  - **Speed:** a throttle that changes a little each turn (Star Warriors style).
+    Speed is a setting the player chooses within a small step of last turn's, not
+    momentum; the ship still goes exactly where its orders say.
+  - **Pushing limits:** crew skill decides how far a ship can exceed its normal
+    limits, with a hazard table for the shortfall (Star Warriors style).
+  - **Turn structure:** alternate whole sides (XCOM style).
+  - **Positional rewards:** tailing, overwatch and initiative are all wanted; the
+    order to build and try them is still open. Defender-fires-first is not chosen.
+  - **Weapons:** no special charged weapon or power bank in the first version.
+  - **Firing:** free fire at anything visible; the player chooses the target.
+  - **Fight size:** start with a one-on-one duel, then 2 or 3 ships per side, then
+    fleets with command groups.
+  - **Battlefield features, in order:** asteroids, then planets (block hexes, can be
+    orbited). Debris and dust clouds are interesting but later.
+  - **Open:** dice randomness (Q4), damage and crew link (Q9), capital ships (Q11),
+    game ranking (Q13), crew stats (Q14).
+  - **To reconcile when building it:** a flat budget is a hard cap, while the hazard
+    table lets skilled crews exceed it. The working reading is: the budget is the
+    safe amount, and extra turns are allowed only as a risky stunt that rolls on
+    the hazard table.
 - **[Proposed]** Start with 1 ship = 1 hex with a facing. Multi-hex ships add depth but cost screen space and rules complexity, especially on phones.
 - **XCOM concepts mapped over:**
   - Overwatch becomes a held-fire weapon arc that shoots anything entering it.
@@ -77,6 +101,9 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
 - Zero Company / XCOM-style: recruit and manage crew, upgrade the ship, choose missions on a star map, manage resources.
 - Between missions crew heal, level up, gain scars, and specialize.
 - **[Proposed]** Pirates!-style information: rumors and tips about convoys, treasure fleets, and targets feed mission generation and drive choices.
+- **[Proposed]** Mission structure after Wing Commander I/II and X-Wing/TIE Fighter (the author enjoys them; see `docs/references.md`): each mission is a loop of lounge or briefing, launch, fight, debrief. Missions have tiered objectives (primary, secondary, bonus) so results have degrees, and outcomes branch the story rather than ending it (a loss leads to a harder path, not game over). Named crew can be lost for good. How this combines with Pirates!-style generated missions is open.
+- **[Proposed]** Payoff scenes: after a successful run of missions, show the consequence (for example, a nearby planet freed from an occupation, in the Wing Commander style). A run of wins changes the state of the world on the star map, and a short scene in the game's vector style shows it. Missed objectives show the cost instead. This ties mission results to a place and to people, not just a score.
+- **[Proposed]** Crew in the story: named crew appear in the payoff scenes and story beats (after Star Wars: Zero Company), so the player's own characters are part of the narrative. Scenes pick who appears from what happened: who flew the mission, who was hurt or lost, who has a relationship with whom. This needs a log of notable crew events (see section 4).
 - **[Proposed]** Fleet size: one ship first. A small fleet of 2-3 ships adds tactical depth but multiplies interior management, which hurts on mobile.
 
 ## 4. Crew System **[Decided: named crew with personalities and stats]**
