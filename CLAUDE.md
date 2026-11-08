@@ -71,7 +71,7 @@ export GODOT_BIN=../GodotEngine/4.7/Godot_v4.7.2-stable_linux.x86_64
 $GODOT_BIN --headless --path . --import      # once on a fresh checkout (registers class_name globals)
 bash addons/gdUnit4/runtest.sh -a res://test # all tests; exit 0 = pass, 100 = failures
 bash addons/gdUnit4/runtest.sh -a res://test/test_hex.gd   # one suite
-$GODOT_BIN --path .                          # run the game
+./run_sis.sh                                # run the game (extra args go to Godot, e.g. --editor)
 $GODOT_BIN --editor --path .                 # open the editor
 ```
 
