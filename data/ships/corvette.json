@@ -1,0 +1,18 @@
+{
+  "name": "Corvette",
+  "rooms": [
+    {"id": "bridge",  "type": "bridge",  "rect": [3, 0, 2, 2]},
+    {"id": "weapons", "type": "weapons", "rect": [0, 2, 3, 2]},
+    {"id": "shields", "type": "shields", "rect": [5, 2, 3, 2]},
+    {"id": "hall",    "type": "corridor","rect": [3, 2, 2, 2]},
+    {"id": "quarters","type": "quarters","rect": [0, 4, 3, 2]},
+    {"id": "engines", "type": "engines", "rect": [3, 4, 5, 2]}
+  ],
+  "doors": [
+    [[3, 1], [3, 2]],
+    [[2, 2], [3, 2]],
+    [[4, 2], [5, 2]],
+    [[3, 3], [3, 4]],
+    [[2, 4], [3, 4]]
+  ]
+}

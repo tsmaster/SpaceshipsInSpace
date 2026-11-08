@@ -1,0 +1,209 @@
+# Spaceships in Space (working title) — Design Document
+
+Status: early concept. This captures the design thinking so far. Items marked **[Decided]** came from the designer's direction; items marked **[Proposed]** are suggestions still open to change; **Open Questions** at the end need answers before or during prototyping.
+
+## 1. Vision
+
+A turn-based strategy game about the crew of a small spaceship in a space-piracy setting. It combines:
+
+- **XCOM / Star Wars Zero Company-style** campaign and tactics: a persistent roster of named characters who can be hurt, promoted, or lost.
+- **FTL-style** ship interiors: crew move between rooms, man stations, and repair damage.
+- **Small hex-based ship-to-ship combat**, with terrain such as asteroid belts.
+- **Pirates! (Apple II, 1980s)-style sandbox**: a flexible career, shifting allegiances, short readable encounters, and a retirement-style ending.
+
+Platforms: PC first **[Decided]**, mobile (phones) as a possible later target **[Decided: "maybe"]**. Design choices should keep mobile viable (touch-friendly, short encounters, small ship layouts).
+
+Core fantasy: you captain a ship and a crew you care about, and the story comes from what happens when your orders collide with their personalities.
+
+## 2. Design Pillars
+
+1. **Crew are people.** Named, with stats and personalities that mechanically affect play. **[Decided]**
+2. **Crew is the shared resource across every mode.** Someone on an away mission is not at their station in the next ship fight; an injured gunner heals while you fly.
+3. **Readable, short encounters.** Each fight should be understandable at a glance and finish in minutes, not hours.
+4. **One tactical engine reused wherever possible.** Interiors, boarding, and planet surfaces all share crew-on-grid rules.
+5. **Careers emerge from choices.** Reputation, not a class picker, makes you a pirate, privateer, or navy officer.
+
+## 3. Game Layers (all planned **[Decided]**)
+
+| Layer | Description | Engine |
+|---|---|---|
+| Campaign | Star map, recruiting, ship upgrades, mission selection, resources, time pressure | Strategic layer |
+| Ship combat | Hex-based ship vs ship; asteroid belts, nebulae, debris | Hex engine |
+| Interior / boarding | FTL-style rooms; crew move, man stations, repair, fight boarders | Crew-on-grid engine |
+| Planet surface | Away-team XCOM-style missions flying down from orbit | Crew-on-grid engine |
+
+Two tactical engines in total: the **hex ship engine** and the **crew-on-grid engine** (shared by interiors, boarding, and surface missions). Surface missions are mostly a content and map-generation cost, not a separate game.
+
+### 3.1 Ship Combat (hex layer)
+
+- Decides *where* ships are and *what can hit what*: position, facing, weapon arcs, range, cover.
+- **[Proposed]** Start with 1 ship = 1 hex with a facing. Multi-hex ships add depth but cost screen space and rules complexity, especially on phones.
+- **XCOM concepts mapped over:**
+  - Overwatch becomes a held-fire weapon arc that shoots anything entering it.
+  - Cover becomes asteroids, debris, and nebulae that block line of sight or reduce accuracy.
+- **Asteroid belts** are a key terrain type and a mission setting (see Section 7).
+- **[Proposed]** Damage targets *rooms* (FTL-style), which is more deterministic and readable than per-shot percentage rolls. Keep randomness for fewer, higher-stakes moments, since two layers of decisions can compound variance into frustration.
+
+### 3.2 Interior Layer (FTL-style)
+
+- Ship interior is a room grid. Crew move between rooms and act.
+- **[Proposed]** Turn-based with **action points**: each crew member gets N points per turn to move rooms and act (man station, repair, fight). This replaces FTL's real-time-with-pause.
+- Stations: weapons, shields, engines, bridge, plus supporting rooms. A crew member at the matching station gives a bonus based on their stat.
+- Damage flows inward: a hit becomes a room hit, which can cause fires, breaches, and injuries that crew must handle while still manning stations.
+- **[Proposed]** Reuse the same grid pathfinding and UI code as the surface and boarding layers.
+- **[Proposed]** Keep ships to roughly 6-10 rooms and 4-6 crew so it fits on a phone and players can remember everyone.
+- **[Proposed]** Phone UI: tap crew member, tap destination room, show an action-point preview.
+
+### 3.3 Boarding
+
+- Enemy crew enter your interior (or yours enter theirs) via boarding pods or teleporters, producing small squad skirmishes on the interior grid.
+- Boarding has a real payoff through prizes (see Section 6).
+
+### 3.4 Planet Surface
+
+- Away-team XCOM-style missions using the crew-on-grid engine.
+- Away-team members are unavailable to man ship stations during the next ship encounter.
+- Rely on procedural map generation for variety.
+
+### 3.5 Campaign Layer
+
+- Zero Company / XCOM-style: recruit and manage crew, upgrade the ship, choose missions on a star map, manage resources.
+- Between missions crew heal, level up, gain scars, and specialize.
+- **[Proposed]** Pirates!-style information: rumors and tips about convoys, treasure fleets, and targets feed mission generation and drive choices.
+- **[Proposed]** Fleet size: one ship first. A small fleet of 2-3 ships adds tactical depth but multiplies interior management, which hurts on mobile.
+
+## 4. Crew System **[Decided: named crew with personalities and stats]**
+
+### 4.1 Stats (proposed set of 4-5)
+
+- **Piloting:** engines, evasion, movement.
+- **Gunnery:** weapon accuracy or rate of fire.
+- **Engineering:** repairs, power, shields.
+- **Combat:** boarding and surface fights.
+- **Nerve:** morale under fire, panic resistance.
+
+Each stat gives a bonus when the crew member mans the matching station, making "who goes where" the core decision.
+
+### 4.2 Personality as rules
+
+Give each crew member 1-2 traits that change behavior or bonuses, not just flavor text. Examples:
+
+- **Hothead:** bonus damage in boarding fights, but may refuse a retreat order.
+- **Coward:** may flee a breach, but excels in a quiet engine room.
+- **Loyal to [crewmate]:** bonus when adjacent, big morale hit if that person dies.
+- **Rivals:** perform worse when in the same room.
+- **Superstitious, optimist, loner**, etc.
+
+Traits that sometimes **override player orders** produce the best emergent stories.
+
+### 4.3 Crew decision layer
+
+- A light morale/fear/relationship check decides "will they follow the order?"
+- Enemy crews use the same system, so a battered enemy ship's crew can panic mid-fight.
+
+### 4.4 Progression and stakes
+
+- **Experience:** crew improve by doing (a gunner who fires a lot improves at gunnery).
+- **Injuries and scars:** lasting stat penalties or quirks from near-death experiences.
+- **Permadeath:** optional mode, where attachment is strongest.
+- **Aging / turnover:** veterans retire, settle down, or die, so the roster keeps turning over (see Section 8).
+
+### 4.5 Managing bookkeeping
+
+- Generate crew procedurally from name pools, stat templates, and trait pairs; hand-write a small number of special named characters.
+- Cap the roster at about 4-6 crew per ship.
+- Surface only the essentials on screen: portrait, name, one-line trait, stat icons. Put full detail in a tap-to-open card.
+
+### 4.6 Relationships (open scope)
+
+Friendships, rivalries, and romances between crew produce the most emergent drama but are a larger system. See Open Questions.
+
+## 5. Careers and Factions
+
+**[Decided]** The player can choose piracy *or* more official careers. **[Proposed]** Careers emerge from reputation with factions rather than from a starting class choice:
+
+- **Pirate:** high payouts and prizes, but no safe ports, bounty hunters, and crew shares to manage.
+- **Privateer:** legal piracy against one faction's enemies. Steady income and port access, but can be disowned when politics shift.
+- **Navy:** supplies, repairs, and promotions, but orders cannot be refused and crew may object.
+- **Smuggler / trader:** stealth and evasion over firepower; scanner gameplay.
+
+Career transitions are story beats: take a letter of marque and become a privateer; betray a patron and become a pirate; accept a pardon and return to the navy. The crew can debate allegiance switches, and their backgrounds (ex-navy vs lifelong pirate) cause disagreement about orders.
+
+Factions **[Proposed]**: a navy, rival pirate crews, and merchant guilds with letters of marque.
+
+**Mirrored missions** keep scope affordable: ambush a convoy as a pirate, escort the same convoy as navy. Reuse the maps, ship types, and AI with roles swapped; careers mostly change framing, pay, and consequences.
+
+**[Proposed] Scope control:** start with two careers (pirate plus one official path), prove the mirrored-mission structure, then add more.
+
+## 6. Piracy Theme and Mechanics (golden-age-of-pirates feel)
+
+- **Prizes:** a captured ship joins the fleet or is sold; its crew can be recruited or ransomed. Gives boarding a real payoff.
+- **Disabling over destroying:** weapons and tactics for crippling a ship so it can be boarded.
+- **Shares and morale:** crew expect a cut of each haul. Underpaying causes trouble, up to mutiny via the personality system.
+- **Reputation / infamy:** some targets surrender without a fight; bounty hunters start pursuing you.
+- **Chase and escape:** fleeing into a belt to shake pursuers gives combat a second goal besides killing.
+
+## 7. Asteroid Belt Missions
+
+Asteroid belts are both combat terrain and a mission setting **[Decided: some missions fit belts]**:
+
+- **Ambush:** hide in the rocks and wait for a convoy to enter overwatch arcs.
+- **Salvage / mining:** grab cargo from wrecks while a patrol closes in.
+- **Hideout raids:** find or defend a hidden asteroid base (could use the crew-on-grid engine).
+- **Smuggling runs:** thread a patrolled belt without being scanned; rewards stealth.
+- **Prize taking:** disable a ship and board it.
+
+## 8. Campaign Structure and Pirates! Influences
+
+The designer played *Pirates!* (Apple II). Ideas to carry over:
+
+- **Clock as pressure:** a campaign clock where aging forces turnover. Open whether it applies to the captain, the crew, or both.
+- **Retirement as the ending:** score or outcome based on wealth, holdings, and rank; "how did your life turn out?" rather than "defeat the final boss."
+- **Short, readable encounters:** a couple of minutes each; the target for mobile.
+- **Flexible allegiances:** switch sides when it pays; reputation follows you.
+- **Multiple tactical modes in one sandbox:** ship combat, personal fights, and land raids wrapped in one campaign.
+
+What this game adds over Pirates!: crew with names and minds of their own, rather than the captain being the only real character.
+
+## 9. Risks
+
+- **Mobile UI:** four modes is a lot to teach and fit on a small screen; interiors and surface missions are the fiddliest.
+- **Content volume:** surface maps, ship layouts, events, and missions all need variety. Lean on procedural generation.
+- **Balance:** injuries on the ground affect ship combat. Great design, hard to tune.
+- **Variance:** stacked dice rolls across two layers. Prefer deterministic room damage with sparse high-stakes rolls.
+- **Scope:** careers, factions, and crew relationships each multiply content and systems.
+
+## 10. Suggested Build Order
+
+1. **Core loop prototype:** hex ship combat plus a simple interior.
+   - 2 ships, 1 hex each, with facing.
+   - ~6 rooms per ship: bridge, weapons, shields, engines, plus two others.
+   - 3 crew per side, 2-3 action points each.
+   - One weapon type with a firing arc and range, hitting a random room.
+   - Goal: confirm the core loop is fun before adding anything else.
+2. **Campaign layer:** star map, recruitment, persistent crew, between-mission healing and progression.
+3. **Boarding actions**, reusing the interior grid.
+4. **Planet surface missions**, once the crew-on-grid engine is solid.
+5. **Careers, factions, prizes, and the campaign clock**, starting with two careers.
+
+## 11. Open Questions
+
+- Individual named crew with skills (XCOM-style) is decided; how deep should **crew relationships** (friendships, rivalries, romances) go versus individual quirks only?
+- One ship per player, or a small fleet?
+- Ship scale on the hex map: 1 hex per ship, or multi-hex ships with facing?
+- Turn structure for ship combat: alternating turns, or simultaneous planning then resolution (Frozen Synapse-style)? Simultaneous suits async mobile play but is harder to balance and to AI.
+- Ship customization: modular systems (power, shields, weapon arcs, crew) vs simple class roles.
+- Multiplayer: single-player vs AI only, or async PvP at some point? This affects architecture early.
+- Square or hex rooms for interiors?
+- Career flexibility: largely a one-time decision, or shifting through the campaign? (Leaning toward shifting, Pirates!-style.)
+- Hard campaign clock with retirement ending, or an open-ended sandbox?
+- Should the clock apply to the captain only, or to all crew?
+- Engine and tech stack: not yet chosen.
+
+## 12. Notes for Claude Code
+
+- This is a design document, not a spec. When implementing, start with the Section 10 step 1 prototype and keep the rules data-driven (stats, traits, ship layouts, weapons in data files) so they can be tuned without code changes.
+- Keep the hex combat engine and the crew-on-grid engine as separate modules with a clean interface between them (ship state in, room damage out, crew assignments in).
+- Design the crew-on-grid engine to be reusable for interiors, boarding, and surface missions from the start.
+- Use a seeded random number generator so battles are reproducible for testing.
+- Prefer an architecture that keeps UI separate from game logic, to keep a mobile port possible.
