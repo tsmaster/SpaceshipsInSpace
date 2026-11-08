@@ -44,9 +44,11 @@ from UI.
 
 ```
 core/       pure logic (hex/, grid/, rng.gd)
+contexts/   Context subclasses: GameRoot, and one per screen/game layer
 data/       JSON game data (ships/ ...)
+scenes/     main.tscn (just a Node running GameRoot)
 test/       gdUnit4 suites
-ui/, scenes/  presentation (empty so far)
+ui/         reusable presentation pieces (empty so far)
 addons/     bdg_context, bdg_retro_menu, gdUnit4 (copied from ../MeatEngine)
 ```
 
@@ -60,6 +62,13 @@ them here; fix them upstream in MeatEngine and re-copy. Read MeatEngine's
 - `Context` (`Node`): virtual `build()`, `setup()` (may `await`), `tear_down()`;
   `replace_child(ctx, bind)` mounts a child. Each subclass declares its own typed
   `bind_dependencies(...)`; there is no service registry.
+- **Gotcha:** `build()` runs *before* `bind_dependencies()`. Create any UI that
+  uses a bound value in `setup()`, not `build()`.
+- Screens extend `ScreenContext` (`contexts/screen_context.gd`), which owns a
+  full-rect `screen` Control. "Any press" screens listen in `_input`, not
+  `_unhandled_input`, because a full-screen Control swallows mouse clicks first.
+- Flow so far: `GameRoot` mounts `TitleContext`, then `MainMenuContext`; menu
+  entries without a feature yet open `ComingSoonContext`.
 - `RetroMenu`: pixel-style panel menus driven by a `RetroMenuItem` tree.
 
 ## Commands

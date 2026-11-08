@@ -5,6 +5,7 @@ config_version=5
 
 config/name="Spaceships in Space"
 config/features=PackedStringArray("4.7")
+run/main_scene="res://scenes/main.tscn"
 
 [display]
 
@@ -15,3 +16,7 @@ window/stretch/mode="canvas_items"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/bdg_context/plugin.cfg", "res://addons/bdg_retro_menu/plugin.cfg")
+
+[rendering]
+
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
