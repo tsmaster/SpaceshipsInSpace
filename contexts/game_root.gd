@@ -36,6 +36,12 @@ func mount_coming_soon(feature: String) -> bool:
 	)
 
 
+func mount_sandbox() -> bool:
+	var sandbox := SandboxContext.new()
+	sandbox.back_requested.connect(mount_main_menu)
+	return await replace_child(sandbox)
+
+
 func mount_credits() -> bool:
 	var credits := CreditsContext.new()
 	credits.back_requested.connect(mount_main_menu)
@@ -51,7 +57,7 @@ func _on_choice_made(choice: int) -> void:
 		MainMenuContext.Choice.LOAD_SAVEGAME:
 			mount_coming_soon("Load Savegame")
 		MainMenuContext.Choice.SHIP_COMBAT_SANDBOX:
-			mount_coming_soon("Ship Combat Sandbox")
+			mount_sandbox()
 		MainMenuContext.Choice.CREW_ROSTER:
 			mount_coming_soon("Crew Roster")
 		MainMenuContext.Choice.SETTINGS:

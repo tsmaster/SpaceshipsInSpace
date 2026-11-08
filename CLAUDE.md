@@ -11,6 +11,9 @@ are open to change. Treat it as a design document, not a spec. Current focus is
 the Section 10 step 1 prototype: two ships, ~6 rooms each, 3 crew per side,
 one weapon type, alternating turns.
 
+Reference games and media are recorded in `docs/references.md`; add new ones
+there when the author mentions them.
+
 PC first, mobile possible later, so keep UI touch-friendly and logic separate
 from UI.
 
@@ -25,6 +28,16 @@ from UI.
   do not copy its direction-indexed snippets without checking.
 - **Ship interior grid: square tiles** (`core/grid/ship_layout.gd`). Two
   different grid representations is intentional.
+
+## Art direction
+
+Vector-display look: thin bright lines on black, each with a wide faint glow
+under it, simple geometric silhouettes, no filled shapes. Touchstones the author
+named: Asteroids and Tempest (vector arcade), laser dome shows (Pacific Science
+Center), and the BBC *Hitchhiker's Guide to the Galaxy* TV series' schematic
+graphics. Colors so far: blue hex grid, green and red-orange ships, blue-green
+planet, gray moon, green title. Keep new visuals (interiors, HUD, readouts)
+in this style. `SandboxView._glow()` and `VectorShapes` are the starting points.
 
 ## Architecture rules
 
@@ -43,13 +56,14 @@ from UI.
 ## Layout
 
 ```
-core/       pure logic (hex/, grid/, rng.gd)
+core/       pure logic (hex/: Hex math, HexMap, HexLayout; grid/: ship interiors;
+            sandbox/: SandboxState; rng.gd)
 contexts/   Context subclasses: GameRoot, and one per screen/game layer
 assets/     fonts etc.; each folder has a README with credits and licenses
 data/       JSON game data (ships/ ...)
 scenes/     main.tscn (just a Node running GameRoot)
 test/       gdUnit4 suites
-ui/         reusable presentation pieces (empty so far)
+ui/         drawing: SandboxView (vector-style map), VectorShapes (ship line art)
 addons/     bdg_context, bdg_retro_menu, gdUnit4 (copied from ../MeatEngine)
 ```
 
@@ -75,6 +89,11 @@ MeatEngine's `CLAUDE.md` and each addon's README for their APIs.
 - Flow so far: `GameRoot` mounts `TitleContext`, then `MainMenuContext`; menu
   entries without a feature yet open `ComingSoonContext`, and Credits opens
   `CreditsContext` (a `RetroTextPanel`; add new credits and licenses there).
+- The sandbox (`SandboxContext`) shows a `SandboxState` (logic: map, ships,
+  bodies) through a `SandboxView` (drawing only). `HexLayout.fit()` sizes the
+  map to the window and converts hexes to pixels and back (use it for clicks).
+  `HexMap` is a rectangular odd-r patch; offset (col, row) converts to axial.
+- Don't name a Context subclass member `state`: `Context` already has one.
 - `RetroMenu`: pixel-style panel menus driven by a `RetroMenuItem` tree.
 
 ## Commands

@@ -1,0 +1,97 @@
+class_name SandboxView
+extends Control
+## Draws a SandboxState as glowing vector lines on black: a blue hex grid with
+## points up, two ships, a blue-green planet and a gray moon. It only reads the
+## state; all game rules live elsewhere.
+
+const GRID_BLUE := Color(0.25, 0.45, 1.0, 0.9)
+const PLANET_TEAL := Color(0.1, 0.9, 0.75)
+const MOON_GRAY := Color(0.72, 0.72, 0.75)
+const TEAM_COLORS := [Color(0.3, 1.0, 0.35), Color(1.0, 0.4, 0.25)]
+## Space kept free around the map: the heading above, a little on the sides.
+const MARGIN := Rect2(16, 64, -32, -80)
+
+var state: SandboxState:
+	set(value):
+		state = value
+		queue_redraw()
+
+var _layout: HexLayout
+
+
+func _init() -> void:
+	resized.connect(queue_redraw)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## The current layout (hex size and position), or null before there is a state.
+func layout() -> HexLayout:
+	return _layout
+
+
+func _draw() -> void:
+	if state == null:
+		return
+	var rect := Rect2(MARGIN.position, size + MARGIN.size)
+	_layout = HexLayout.fit(state.map, rect)
+	for h in state.map.cells():
+		draw_polyline(_closed(_layout.corners(h)), GRID_BLUE, 1.5, true)
+	for body in state.bodies:
+		var center := _layout.to_pixel(body.hex)
+		if body.kind == "planet":
+			_draw_planet(center, _layout.size * 0.78)
+		else:
+			_draw_moon(center, _layout.size * 0.5)
+	for ship in state.ships:
+		_draw_ship(ship)
+
+
+func _draw_ship(ship: SandboxState.Ship) -> void:
+	var color: Color = TEAM_COLORS[ship.team % TEAM_COLORS.size()]
+	var center := _layout.to_pixel(ship.hex)
+	var angle := ship.facing * PI / 3.0
+	var scale := _layout.size * 0.62
+	for line in VectorShapes.place(VectorShapes.HULLS[ship.hull], center, angle, scale):
+		_glow(line, color)
+	for line in VectorShapes.place(VectorShapes.FLAMES[ship.hull], center, angle, scale):
+		_glow(line, color.darkened(0.35))
+
+
+func _draw_planet(center: Vector2, radius: float) -> void:
+	_glow_circle(center, radius, PLANET_TEAL)
+	# Latitude lines: shallow arcs bowing toward the south pole.
+	for lat in [-0.5, 0.0, 0.5]:
+		var pts := PackedVector2Array()
+		var half_width := sqrt(1.0 - lat * lat)
+		for i in range(17):
+			var t := -1.0 + 2.0 * i / 16.0
+			pts.append(center + Vector2(t * half_width, lat + 0.1 * (1.0 - t * t)) * radius)
+		_glow(pts, PLANET_TEAL.darkened(0.45), false)
+	for land in VectorShapes.CONTINENTS:
+		var pts := PackedVector2Array()
+		for p: Vector2 in land:
+			pts.append(center + p * radius)
+		_glow(pts, PLANET_TEAL.lightened(0.35))
+
+
+func _draw_moon(center: Vector2, radius: float) -> void:
+	_glow_circle(center, radius, MOON_GRAY)
+	for crater in VectorShapes.CRATERS:
+		_glow_circle(center + (crater[0] as Vector2) * radius, crater[1] * radius, MOON_GRAY.darkened(0.3))
+
+
+## A line with a wide faint copy under it, like a phosphor trace.
+func _glow(points: PackedVector2Array, color: Color, bright := true) -> void:
+	draw_polyline(points, Color(color, 0.22), 6.0, true)
+	draw_polyline(points, color, 1.6 if bright else 1.2, true)
+
+
+func _glow_circle(center: Vector2, radius: float, color: Color) -> void:
+	draw_arc(center, radius, 0.0, TAU, 48, Color(color, 0.22), 6.0, true)
+	draw_arc(center, radius, 0.0, TAU, 48, color, 1.6, true)
+
+
+func _closed(points: PackedVector2Array) -> PackedVector2Array:
+	var out := points.duplicate()
+	out.append(points[0])
+	return out

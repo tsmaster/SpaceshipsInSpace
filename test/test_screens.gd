@@ -176,6 +176,28 @@ func test_root_opens_credits_from_the_menu() -> void:
 	assert_object(root.get_child_context()).is_instanceof(CreditsContext)
 
 
+func test_sandbox_goes_back_on_cancel() -> void:
+	var sandbox := SandboxContext.new()
+	await parent.replace_child(sandbox)
+	var backed := [0]
+	sandbox.back_requested.connect(func() -> void: backed[0] += 1)
+	_press_action(&"ui_cancel")
+	assert_int(backed[0]).is_equal(1)
+
+
+func test_root_opens_the_sandbox_from_the_menu() -> void:
+	var root := QuietRoot.new()
+	add_child(root)
+	auto_free(root)
+	await root.start()
+	await root.mount_main_menu()
+	for i in 2:
+		_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Ship Combat Sandbox
+	await get_tree().process_frame
+	assert_object(root.get_child_context()).is_instanceof(SandboxContext)
+
+
 func test_root_goes_from_title_to_main_menu() -> void:
 	var root := QuietRoot.new()
 	add_child(root)
