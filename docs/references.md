@@ -96,9 +96,126 @@ hex-based fleet game that lets you measure by rulers or hexes. It is a
 reference for fleet-scale play, which we may want later. Our first prototype is
 two ships.
 
-- **Worth borrowing: TBD.** Questions to answer from the author's rulebook: how
-  does movement work (hexes or rulers, facing, speed), how are weapons, ranges
-  and arcs handled, how is damage tracked, and how are ships rated?
+**Read from the author's rulebook** (25 phone photos of the cover, contents and
+rule pages 1-21, in `reference_materials/StarBlazers/`; read 2026-11-08;
+paraphrased, not quoted). The cover reads "Star Blazers Fleet Battle System:
+Tactical Space Combat Rules". It is a much heavier game than Starfire II or
+Knight Hawks. Not yet read: weapon fire and hit resolution, damage and critical
+hits, morale, the Warship Display Form (WDF) sheets, and the ship data.
+
+- **A ladder of three games in one book.** The Introductory game (15 steps per
+  turn), the Intermediate game (21 steps, adds battlecraft, battlestations,
+  ramming and boarding) and the Advanced game (26 steps, adds stealth, mines,
+  fortresses and more). Players are told to learn the Introductory game first and
+  add rules as they feel ready. That is a good model for how we teach our own
+  game in stages.
+- **Turn order:** a turn runs through numbered steps: special power
+  accumulation, allocating power, assigning weapons, an initiative roll,
+  terrain, movement, fire, special weapons, damage and critical hits, recovery
+  and repair, then morale. Movement comes before all fire; damage is resolved
+  after.
+- **Initiative (rule 6):** each turn a D10 roll decides who starts movement.
+  Sides then **alternate moving one unit at a time**; the player who moves last
+  has an advantage because the other side has already committed. Players may
+  agree to alternate two or three ships at a time to speed up play. If one side
+  has far more ships it must move several per enemy ship. Every ship must
+  complete its whole move before the next is chosen, and ships can pass through
+  hexes holding other ships (stacking limits apply at the end of the turn).
+- **Movement is inertial (this is the Newtonian style we are avoiding):** the
+  book states the first law of motion directly: a ship keeps its speed and
+  heading unless power is spent to change them. Mechanics, in summary:
+  - A ship's counter faces a hex side, never a corner.
+  - **Power rating factors** are the budget: each turn a player allocates them
+    to speed and maneuvering. A ship's base power rating depends on its class
+    (lighter classes have more, for example 6 for classes 1-2, 4 for class 3, 3
+    for classes 4-9, 8 for some fast specialty ships) and on how many points it
+    can add or drop per turn (for example up to 6 for class 1-2, up to 3 for
+    classes 4-9). Speeds run to 24 and beyond.
+  - **Mandatory forward movement:** a ship must move a set number of hexes
+    straight before it may turn or sideslip: 1, 2, 3 or 4 hexes at speed bands
+    1-6, 7-12, 13-18 and 19-24.
+  - **Turning** shifts the facing one hex side and costs power factors (lighter
+    classes pay less, for example half a factor for a class 1 ship). A
+    **sideslip** moves one hex to port or starboard without changing heading, at
+    a higher cost, and cannot alternate sides in a turn. A **stress turn** costs
+    double and turns two hex sides (120 degrees) but may damage the ship.
+  - A **stationary ship may pivot in place** through up to 300 degrees for free.
+    Ships **cannot reverse**; they must turn around.
+  - There is no speed limit, but speed trades off against firing (below).
+  - Launching or recovering fighters forces a ship into a straight line at low
+    speed.
+- **Speed against offense (a cinematic trade-off we could use without
+  inertia):** a stationary ship is an easier target (a bonus to hit it) and also
+  accumulates special power faster. As speed rises, targeting gets harder: past
+  speed 12 a ship can no longer fire at other moving targets, and past 18 locks
+  on to it are impossible.
+- **Ship class limits fire:** a ship's class sets how many weapon systems it may
+  fire in one turn (1 for classes 1-2, 2 for class 3, 3 for classes 4-9). Before
+  the turn, a player assigns each weapon battery either to the **defensive
+  fire computer** (for shooting down fighters, missiles, torpedoes and mines) or
+  to the **direct fire computer** (for shooting warships and bases). Special
+  weapons are controlled from the command bridge instead. Batteries of the same
+  type count as one weapon system. Weapon families: missiles, torpedoes, mines,
+  pulse lasers, shock cannons, energy cannons and special weapons (such as the
+  wave motion gun).
+- **Special power accumulation (rule 1): the most cinematic idea.** Each ship
+  rolls a die every turn (about a D4 if moving and a D6 if stationary; some
+  ships roll bigger dice) and banks the result as **special power**, up to a
+  per-class maximum. It is spent on special weapons and on **warp movement**, and
+  it can be saved, but using it spends the whole bank, so the count restarts at
+  zero. A ship **charged to its maximum that takes a main-engine hit
+  explodes.** Enemies cannot see this count, so players keep it secret. This is
+  the "charge the wave motion gun" drama: a build-up, a decision, and a risk.
+- **Warp as a tactical move:** a ship with enough special power can warp out
+  (class 1-2 for 10 points, class 3 for 15, class 4-9 for 25), range roughly 5 to
+  20, 25 or 30 hexes. It is taken off the map and cannot be shot at. At the
+  later reemergence step a D6 decides where it lands: 1 exactly on the target
+  hex, 2-4 in one of the six hexes around it, 5-6 in one of twelve hexes in the
+  next ring. Landing on another ship, debris or a mine damages it.
+  **Strategic warp** (20 to 150 points) crosses far greater distances.
+- **Battlecraft (fighters) have missions:** attack, anti-ship, escort,
+  mine-laying, shuttle, recon, bombing, and **combat air patrol**, described as
+  a reactive "fleet overwatch" mission within 12 hexes of the parent ship. This
+  matches the overwatch idea in our design (`design.md` 3.1).
+- **Terrain:** asteroid fields (moving at constant speed in a set direction)
+  reduce chances to hit by 20% for shots through them and hide ships behind them
+  from radar; a collision's damage depends on the ship's speed band (faster
+  ships take far more damage dice). **Dust clouds** can knock radar out for a
+  turn or two, and no weapons fire while radar is out. **Exploding ships leave
+  debris fields** that drift and act like asteroids, wider for bigger ships
+  (just the hex for small classes, up to two rings for the largest). This is
+  relevant to our asteroid-belt missions.
+- **Stacking and overflow:** each side may keep up to 48 "stacking points" of
+  friendly units in a hex (a class 1 ship costs 4, a class 9 costs 48), and a
+  fleet that ends a turn over the limit risks collisions, power loss and damage
+  (rolled on a D10 table).
+- **Mines and special weapons of the setting:** orbital, barrier and stealth
+  mines (the last hidden, tracked by a secret log of hex numbers), and a
+  fortress "magnetronic wave" that damages ships passing through it by a
+  percentage that falls with range. The **wave motion gun's damage scales with
+  range** (full dice at point blank, falling by 10 percentage points every two
+  hexes out to 18) and is halved by passing through the magnetronic wave. A
+  simple, readable damage-by-range table of that kind could suit our weapons.
+- **Large fleets:** squadrons, flotillas and **command groups** (one flagship
+  with a computer; ships within a set radius of it move and fire together, so
+  big fleets stay manageable). Squadrons can be broken up and rebuilt between
+  turns.
+- **Possible uses for us:** (1) the **special power bank** is the best new idea
+  here (tension, secrecy, a charged-up special attack, and an explosion risk); it
+  could be a crew or reactor mechanic with no physics. (2) **Speed against
+  accuracy** gives fast ships a real benefit without inertia. (3) **Class limits
+  on how many weapons fire** keep big ships from overwhelming the screen. (4)
+  **Defensive and direct fire assignment** is a clean "orders before the turn"
+  choice. (5) The **learning ladder** of three rule levels. (6) Warp with a
+  random landing for dramatic escapes and arrivals. Parts to avoid: inertia,
+  mandatory forward movement and the large per-turn bookkeeping, which would be
+  hard on a phone.
+- **Next to read (needs photos):** the Warship Display Form sample page; direct
+  combat fire (to-hit rolls and range); special weapons fire; ship damage and
+  critical hit resolution; morale determination; and the data pages for a couple
+  of ships. By the contents pages, those fall roughly in the 30s to 50s, but the
+  contents text is small and I may be misreading page numbers, so check the
+  contents page against the book.
 
 ### Star Frontiers, and its Knight Hawks supplement
 
