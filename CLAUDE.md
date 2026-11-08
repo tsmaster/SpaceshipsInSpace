@@ -26,6 +26,11 @@ from UI.
   Facing is 0..5, clockwise on screen from East (E, SE, SW, W, NW, NE). This
   ordering differs from the Red Blob page's neighbor order, which is fine, but
   do not copy its direction-indexed snippets without checking.
+- **Cinematic movement, not Newtonian.** The author's feel is Star Blazers and
+  Star Wars, less so Star Trek. A ship moves and turns by its orders; do not
+  model inertia, drift, thrust or velocity vectors (avoid the Asteroids arcade
+  feel; its vector *look* is fine). Movement limits are for drama and balance
+  (turn rate by ship size, speed by class), not physics. See `design.md` 3.1.
 - **Ship interior grid: square tiles** (`core/grid/ship_layout.gd`). Two
   different grid representations is intentional.
 
@@ -123,5 +128,9 @@ Test reports go to `reports/` (git-ignored). Lint/format with gdtoolkit
 - Fonts: only bundle fonts whose license allows it (the title font is CC BY-SA,
   see `assets/fonts/README.md`). Westminster itself and Typodermic's Minicomputer
   are not redistributable in a game.
+- `reference_materials/` holds the author's copyrighted rulebook PDFs. Git ignores
+  everything in it except its README and `.gdignore`; never commit those files
+  or copy their text into the repo. Put notes in our own words in
+  `docs/references.md`.
 - Keep `.uid` files in git (Godot 4.4+ convention).
 - Commit only when asked.

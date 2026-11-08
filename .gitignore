@@ -5,3 +5,8 @@
 # gdUnit4 test reports
 reports/
 /android/
+
+# Third-party reference files (rulebooks, PDFs): keep local, not in git
+/reference_materials/*
+!/reference_materials/README.md
+!/reference_materials/.gdignore

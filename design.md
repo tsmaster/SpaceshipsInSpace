@@ -37,6 +37,13 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
 ### 3.1 Ship Combat (hex layer)
 
 - Decides *where* ships are and *what can hit what*: position, facing, weapon arcs, range, cover.
+- **[Decided] Cinematic, not a physics sim.** The feel is Star Blazers and Star
+  Wars, and to a lesser degree Star Trek: ships go where their orders say, and a
+  ship does not need to fire rocket engines to change course. There is no
+  momentum, drift or vector movement (the Asteroids arcade game's inertia is the
+  feel to avoid, though its vector *look* is a visual reference). Any limits on
+  movement should come from drama and balance (a big ship turns slowly, a
+  fighter is nimble), not from simulated physics.
 - **[Proposed]** Start with 1 ship = 1 hex with a facing. Multi-hex ships add depth but cost screen space and rules complexity, especially on phones.
 - **XCOM concepts mapped over:**
   - Overwatch becomes a held-fire weapon arc that shoots anything entering it.

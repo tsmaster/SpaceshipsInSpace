@@ -112,6 +112,69 @@ two ships.
   design: ship combat, ship design, boarding and crew skills in one system.
 - **Worth borrowing: TBD.** Candidates to check: movement and facing rules, how
   boarding works, ship design, and how crew skills connect to ship systems.
+- **Mechanic to verify: a turn budget.** The author recalls a rule system
+  (maybe Knight Hawks) where each ship may turn only a limited number of hex
+  facings within its movement phase. Claude's recollection, unchecked: Knight
+  Hawks gave ships a maneuver rating (MR) for turning, separate from an
+  acceleration rating for speed. Related ideas, also from memory: Star Fleet
+  Battles' "turn mode" (a minimum straight run before a turn), and games where a
+  turn costs movement. Our cinematic direction (see `design.md` 3.1) favors a
+  plain per-class turn budget, with no inertia.
+- **Verified from the TSR Basic Rules** (the author's PDF in
+  `reference_materials/`, read 2026-11-08, paraphrased here, not quoted). This
+  confirms the author's memory: ships have a **Maneuver Rating (MR)** for
+  turning, separate from an **Acceleration/Deceleration Factor (ADF)** for speed.
+  - **Turning:** MR is the number of times a ship may turn during its move. A
+    ship's bow always points at one of the six sides of its hex and it moves into
+    the hex it faces. It turns after entering a hex, by one hexside (left or
+    right), and **at most once per hex**, even if it moves fewer hexes than its
+    MR. The book's example: a ship with speed 7 and MR 3 moves 3 hexes, turns
+    left, moves 2, turns left, moves 1, turns left, then moves 1 more. (So a
+    ship cannot turn more than once in a hex, and a short move cuts its turns.)
+  - **Stationary ships:** a ship at speed 0 for the whole turn may rotate to face
+    any hexside.
+  - **Speed is remembered between turns (inertia-like):** a ship's speed this
+    turn is its speed last turn changed by up to its ADF in either direction.
+    A ship can stop only if its last speed was no more than its ADF, and it does
+    not move on the turn it stops. There is no top speed. **We have decided not
+    to copy this part** (see the cinematic decision in `design.md` 3.1); we want
+    plain per-class speed.
+  - **Turn order:** each game turn is split into two halves, one per side. In a
+    side's turn, ships move first, then the **non-moving side fires first** at
+    the moving ships, and then the moving side fires. Hits apply immediately.
+    This is a built-in "defender gets the first shot" rule, close to overwatch.
+  - **Planets:** a planet's hex is blocked (no ship may enter or pass through
+    it) and it blocks shots along the shortest path through it. A ship that
+    starts its move next to a planet may **orbit** it: speed 0, and it moves one
+    hex around the planet each turn in a direction its player chooses.
+  - **Other details:** any number of ships may share a hex and can shoot each
+    other there without penalty. Range is the number of hexes on the shortest
+    path, counting the target's hex but not the attacker's. Ship stats on the
+    sample ships are ADF, MR, hull points and weapons. Weapon hits can damage the
+    drive (ADF) or steering (MR).
+  - **Possible use for us:** the MR rule (a turn count, at most one hexside
+    per hex) is simple, readable on a hex map, and needs no physics: a good
+    starting model for a per-class `turn_budget`. The blocked planet hex with
+    optional orbiting fits the planet and moon in our sandbox. Damaging a
+    ship's steering and drive separately gives a reason for the crew to repair
+    those systems.
+  - **Not yet read:** the Expansion Rules (68 pages), Mission Brief and a zip of
+    printables, also in `reference_materials/`.
+- **Ideas from the fan rewrite** (a different, non-TSR document; read directly
+  from its PDF, not the TSR rules):
+  - Its author says the rules "forgo science fact for the excitement of Star
+    Wars type science fantasy", the same cinematic aim as ours.
+  - Ships have an abstract speed rating; a speed difference gives a defense
+    bonus or penalty (up to 2x slower +4, slower +2, equal 0, faster -2, 2x
+    faster or more -4).
+  - A simple 45 degree turn is free. **Stunts** (a "hard turn" of 90, 135 or 180
+    degrees, with difficulty 10, 15 and 20) need a pilot skill check; on a
+    failed hard turn the ship still turns but takes damage equal to the amount
+    it missed by. A 180 degree turn otherwise needs a stunt (an Immelmann).
+  - **Possible use for us:** a ship's normal turn budget is free, and turning
+    past it is a risky "stunt" that the pilot's skill decides. That would tie
+    turning to crew (our pillar 1), keep the movement cinematic, and make the
+    pilot's stat matter.
 
 ### Star Warriors (West End Games, 1987)
 
@@ -179,6 +242,131 @@ two ships.
 - **Other Star Trek tabletop space combat games** that Claude recalls but has
   not checked: FASA's *Star Trek: Starship Tactical Combat Simulator* (early
   1980s) and Wizkids' *Star Trek: Attack Wing*.
+
+## Modern and freely available rulesets (to research)
+
+Found by web search (**Web**) on 2026-11-08 and **not yet read**. For each, the
+"Research" line says what to find out. License notes matter: "free to download"
+is not the same as an open license. Game mechanics are generally not
+copyrightable, but the written text, tables and art are, so we can learn from
+any of these and implement our own version, but reuse text or tables only where
+a license explicitly allows it (as the Open Game License does). This is not
+legal advice. Check each license before using anything specific, especially in a
+commercial release.
+
+### Full Thrust (Ground Zero Games)
+
+- **Web:** a well-known modern ship combat game with fleet books and fighters.
+  The core rules, *More Thrust*, *Fleet Book 1* and *Fleet Book 2* (and the
+  ground game *Dirtside II*) were released as free PDFs (a forum post dated about
+  2006, so check current status). *Full Thrust Lite* is a short introduction.
+  Compiled fan versions exist (for example "Remixed"). The rulebook still states
+  a copyright (J. M. Tuffley and Ground Zero Games), and no license terms were
+  found. A FAQ at sites.google.com/fullthrust.net/faq covers editions.
+- **Claude's recollection, unchecked:** simultaneous written orders, firing
+  arcs, damage thresholds, shields and fighter groups.
+- **Research:** read the free core rules and the Lite version; summarize the turn
+  sequence, movement (does it use vectors or plain moves?), arcs, damage and
+  fighters; find the license or terms on the official download page; compare
+  the written-orders movement with our alternating turns.
+
+### Cepheus Engine SRD (Samardan Press) and variants
+
+- **Web:** a Traveller-style rules system released under the Open Game License
+  (OGL) by Jason "Flynn" Kemp (Samardan Press). The "Cepheus Engine" name is a
+  trademark with its own compatibility license. Ship combat is covered, but the
+  large-ship ("Battle Class") rules are not. Variants include *Cepheus Light* and
+  *Cepheus Deluxe* (Stellagama), whose starship combat is described as short,
+  brutal chases that emphasize relative positioning. An SRD copy exists on
+  GitHub (orffen/cepheus-srd).
+- **Why it matters:** an open license, and Traveller-style ships put crew in
+  positions (pilot, gunner, engineer) whose skills affect ship actions. That
+  matches our "crew at stations" idea better than the other rulesets.
+- **Research:** read the SRD's ship combat chapter; list the crew positions and
+  the actions each can take; check exactly what the OGL lets us reuse (and what
+  it requires, such as copying the license notice); see how its range bands
+  work compared with our hexes.
+
+### Classic Traveller: Mayday
+
+- **Web:** a hex-and-counter starship combat system, described as about 20 pages,
+  with ships moving on a hex grid instead of as miniatures. A blog post about it
+  is at wanderinggamist.blogspot.com (2024). Whether it is freely available or
+  under what terms is unclear.
+- **Research:** find out where it is available and under what rights; read its
+  movement rules (it is one of the earliest hex-and-counter space games).
+
+### Starmada (Daniel Kast, Majestic Twelve Games)
+
+- **Web:** billed as the "Universal Game of Starship Combat", designed so
+  players can build their own ships and settings. Editions include *Nova*
+  (2012), *The Admiralty Edition* and *Unity* (2017, which merged the two). We
+  could not confirm whether any of its rules are free; an official files page
+  is said to be on BoardGameGeek.
+- **Research:** find out whether a free edition or quick start exists; look at
+  how ships are built from points and options, since our design wants
+  data-driven ships and weapons.
+
+### Attack Vector: Tactical (Ad Astra Games)
+
+- **Web:** a commercial game of realistic Newtonian space combat with full 3-D
+  vector movement and an "AVID" play aid for sighting angles and ship
+  orientation. First edition 2004, second edition 2015 (with orbital mechanics).
+  No free version was found.
+- **Why it matters:** it is the opposite approach to ours. The author wants a
+  **cinematic** feel (Star Blazers, Star Wars, less so Star Trek), not realistic
+  physics where ships must thrust to change course. It is worth knowing as the
+  "hard SF" end of the range, and likely not a model to follow.
+- **Research:** low priority given the cinematic direction; at most, look for a
+  free quick start on adastragames.com to see how it makes vector movement
+  readable.
+
+### Shields-Up
+
+- **Web:** a fast-play hex-grid space combat set that uses playing cards, found
+  as a Scribd upload (rights status unclear).
+- **Research:** find the original source and license; look at how cards replace
+  dice and whether it suits a short mobile-friendly encounter.
+
+### Solar Starfire (Quick Start Rules)
+
+- **Web:** tactical quick-start rules for the Starfire line, with ships as
+  counters on a hex map (escorts through cruisers). It is a later descendant of
+  the *Starfire* in the author's collection. Found as a Scribd upload, so check
+  the official publisher (Starfire Design Studio) for the real source.
+- **Research:** compare with the author's bagged *Starfire II* to see what the
+  line kept and changed over the decades.
+
+### Stars Without Number (Sine Nomine Publishing)
+
+- **Web:** a free-core science fiction role-playing game. One fan-written
+  starship combat expansion says the basic ship rules are thin ("anemic"). We
+  did not confirm any open license for its ship combat.
+- **Research:** read the free core's ship rules; find its license terms; look
+  at the fan expansion's ideas for frigate-scale combat and crew roles.
+
+### Other free and small rulesets seen in search results
+
+- **Pz8 Spaceship Rules:** an ultra-simple one-page rule set with one page of
+  blank hexes (in a free-wargame-rules collection on Scribd).
+- **Full Thrust adaptation for 2300AD-style combat:** same collection.
+- **G.O.B.S.-style space opera miniatures rules:** free PDFs on the Star Ranger
+  web games page (star-ranger.com/WebGames.htm).
+- **Research:** skim for ideas worth borrowing; rights status is unclear for the
+  uploads, so find original sources first.
+
+### Crew-on-grid references (not ship combat)
+
+For our interior, boarding and surface layers. **From Claude's memory, not
+searched.**
+
+- **Space Hulk** (Games Workshop): squad combat in corridors, with action
+  points.
+- **Laser Squad** and **Rebelstar** (1980s computer games): ancestors of
+  XCOM-style turn-based squad tactics.
+- **Research:** how action points are spent on movement, facing, and shooting;
+  how doors, overwatch and line of sight work in tight corridors; which of
+  these ideas fits a small crew on a ship.
 
 ## Already referenced in the design and other projects
 
