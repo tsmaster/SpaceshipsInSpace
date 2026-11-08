@@ -206,12 +206,66 @@ two ships.
     a counter sheet, a map and a small rulebook.
   - *Starfire II* (1980): the first expansion to that pocket game. It added
     ship systems and space fighters but no full ship construction rules. If this
-    is the one the author had, it needed the original game to play.
+    is the one the author had, it needed the original game to play. (Update: the
+    2015 PDF reissue says either game can be played on its own or combined.)
   - *Starfire*, second edition (about 1984, Task Force Games): a boxed version
     that combined Starfire and Starfire II, with improved rules.
   - Sources disagree on the designer credits for the expansion and the second
     edition (Stephen V. Cole, Barry Jacobs and David W. Crump are named). The
     rights later passed to Starfire Design Studio. Web.
+- **Read from the author's PDF** (a 2015 reissue, 27 pages, in
+  `reference_materials/`; read 2026-11-08; paraphrased, not quoted). The rules
+  say it adds many rules to the original *Starfire*, and that either game can be
+  played alone or combined. **Movement (section 4):**
+  - **Hex map and facing:** a ship always faces one hex side and can only move
+    into the hex it faces. Any number of units, friendly or enemy, can share a
+    hex.
+  - **Speed comes from the engines, not from momentum.** A ship's movement
+    points equal its working engine units (the fastest ships have six). Each hex
+    entered costs one point. A ship must spend its whole allowance each turn but
+    may spend points in place, without moving. There is **no speed carried over
+    between turns**, so engine damage lowers speed directly.
+  - **Turn mode:** each unit has a turn mode, the number of movement points it
+    must spend in one direction (moving or standing still) before it may turn one
+    hex side (60 degrees). Turning itself is free. Points spent on earlier turns
+    count toward it. A ship may turn several times in a turn if it earns each
+    one. A ship that does not move at all may spend its points to turn to any
+    facing. In the book's example, a carrier and a cruiser have turn mode 3 and a
+    fighter has turn mode 1, so bigger ships turn slowly and fighters turn
+    sharply.
+  - **Interleaved movement:** both players move **one hex at a time in
+    alternation** (the player who lost the initiative roll starts), until every
+    ship has used its points. The player with initiative therefore moves last
+    and **fires first**. This keeps simultaneous movement without secret orders,
+    but it makes the turn long and fiddly.
+  - **Fighters:** a fighter has 6 movement points and turn mode 1, and gets an
+    extra "assault movement" after the combat phase to close in on its target.
+    A few big ships get one assault point.
+  - **Scale (flavor):** a hex is about half a light-second and a turn about 10
+    seconds. The rules only use it to justify speeds.
+- **Starfire II combat details that matter for facing** (same PDF):
+  - Ship weapons have a 300-degree arc, **blocked through the hex side directly
+    behind the ship** (engine blast), so the "blind spot" behind a ship is the
+    place to attack from. Fighters fire only through the single hex side in front
+    of them, and anything can fire at a target in its own hex.
+  - Within the combat phase, sides alternate firing one ship at a time, and
+    hits take effect immediately, so a ship destroyed early in the phase may not
+    get to fire. Weapon damage ticks off boxes on a hidden "control sheet" listing
+    the ship's systems in order (shields, armor, engines, weapons...), usually
+    from the left, with some weapons skipping shields or armor. A ship is dead
+    when all its non-shield, non-armor systems are gone.
+  - **Possible use for us:** (1) the control-sheet idea maps well to our
+    room-damage design (a hit knocks out a system, and engines directly set
+    speed). (2) A blocked rear arc and a blind spot give positioning a purpose
+    without any physics. (3) Starfire's **speed is not inertial**, which is closer
+    to our cinematic goal than Knight Hawks' carried-over speed.
+- **Compared with Knight Hawks' maneuver rating:** Knight Hawks counts how many
+  turns you may make in a move (at most one per hex) and carries speed over;
+  Starfire II makes you "earn" each turn by moving straight for a few points, and
+  speed is fixed by the engines. Turn mode makes ships feel heavier and punishes
+  zigzagging, but it needs a record of how far each ship has gone straight, which
+  is harder to show and remember (a problem on a phone). A turn budget is simpler
+  to display. See `design.md` 3.1 for the cinematic goal.
 - **Why it matters here:** it is a direct hex-and-counter ancestor of what we
   are building, so its movement, fighter and ship-system rules are good
   comparisons for our hex combat layer.
