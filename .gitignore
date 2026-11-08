@@ -1,3 +1,7 @@
 .godot/
 *.tmp
 .import/
+
+# gdUnit4 test reports
+reports/
+/android/

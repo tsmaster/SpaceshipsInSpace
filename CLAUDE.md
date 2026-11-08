@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## Project
+
+"Spaceships in Space" (working title): a turn-based sci-fi space-piracy game in
+Godot 4.7 (GDScript). Crew-driven tactics (XCOM / FTL / Pirates! influences).
+The design is in `design.md`; items marked **[Decided]** are settled, **[Proposed]**
+are open to change. Treat it as a design document, not a spec. Current focus is
+the Section 10 step 1 prototype: two ships, ~6 rooms each, 3 crew per side,
+one weapon type, alternating turns.
+
+PC first, mobile possible later, so keep UI touch-friendly and logic separate
+from UI.
+
+## Decisions made in conversation (not all in design.md)
+
+- Language: GDScript (not C#).
+- Ship combat turns: alternating (not simultaneous planning).
+- **Ship exterior grid: hex, pointy-top, axial coordinates** (`core/hex/hex.gd`),
+  following Red Blob Games (<https://www.redblobgames.com/grids/hexagons/>).
+  Facing is 0..5, clockwise on screen from East (E, SE, SW, W, NW, NE). This
+  ordering differs from the Red Blob page's neighbor order, which is fine, but
+  do not copy its direction-indexed snippets without checking.
+- **Ship interior grid: square tiles** (`core/grid/ship_layout.gd`). Two
+  different grid representations is intentional.
+
+## Architecture rules
+
+- Hex combat engine and crew-on-grid engine are separate modules with a clean
+  interface (ship state in, room damage out, crew assignments in).
+- The crew-on-grid engine must stay reusable for interiors, boarding and
+  surface missions.
+- Core logic is plain `RefCounted` classes with no scene-tree dependency, so it
+  is testable headless. UI lives in scenes/`ui/` and only reads/drives core.
+- Rules are data-driven (JSON in `data/`): stats, traits, ships, weapons.
+- All randomness goes through `GameRng` (`core/rng.gd`), never global
+  `randi()`/`randf()`, so battles are reproducible.
+- Game layers are `Context`s (see below); dependencies are passed explicitly,
+  with no autoloads.
+
+## Layout
+
+```
+core/       pure logic (hex/, grid/, rng.gd)
+data/       JSON game data (ships/ ...)
+test/       gdUnit4 suites
+ui/, scenes/  presentation (empty so far)
+addons/     bdg_context, bdg_retro_menu, gdUnit4 (copied from ../MeatEngine)
+```
+
+## Addons
+
+`addons/bdg_context`, `bdg_retro_menu` and `gdUnit4` are **copies** from the
+author's `../MeatEngine` repo (copied from its commit `1c38441`). Do not edit
+them here; fix them upstream in MeatEngine and re-copy. Read MeatEngine's
+`CLAUDE.md` and each addon's README for their APIs.
+
+- `Context` (`Node`): virtual `build()`, `setup()` (may `await`), `tear_down()`;
+  `replace_child(ctx, bind)` mounts a child. Each subclass declares its own typed
+  `bind_dependencies(...)`; there is no service registry.
+- `RetroMenu`: pixel-style panel menus driven by a `RetroMenuItem` tree.
+
+## Commands
+
+The Godot binary is not on `PATH`:
+
+```
+export GODOT_BIN=../GodotEngine/4.7/Godot_v4.7.2-stable_linux.x86_64
+$GODOT_BIN --headless --path . --import      # once on a fresh checkout (registers class_name globals)
+bash addons/gdUnit4/runtest.sh -a res://test # all tests; exit 0 = pass, 100 = failures
+bash addons/gdUnit4/runtest.sh -a res://test/test_hex.gd   # one suite
+$GODOT_BIN --path .                          # run the game
+$GODOT_BIN --editor --path .                 # open the editor
+```
+
+Without the `--import` step a fresh checkout fails with "Could not find type".
+Test reports go to `reports/` (git-ignored). Lint/format with gdtoolkit
+(`gdformat --line-length 80`, `gdlint`) on our own folders only, never on
+`addons/`.
+
+## Conventions
+
+- Tests: gdUnit4 suites in `test/`, one `test_<module>.gd` per module. Add tests
+  with every core logic change.
+- Keep `.uid` files in git (Godot 4.4+ convention).
+- Commit only when asked.
