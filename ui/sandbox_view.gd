@@ -9,11 +9,22 @@ const PLANET_TEAL := Color(0.1, 0.9, 0.75)
 const MOON_GRAY := Color(0.72, 0.72, 0.75)
 const TEAM_COLORS := [Color(0.3, 1.0, 0.35), Color(1.0, 0.4, 0.25)]
 ## Space kept free around the map: the heading above, a little on the sides.
-const MARGIN := Rect2(16, 64, -32, -80)
+const MARGIN := Rect2(16, 96, -32, -208)
 
 var state: SandboxState:
 	set(value):
 		state = value
+		queue_redraw()
+
+## Drawn over the map by the screen: hexes to outline ({hex, color}) and the
+## recent moves of ships ({hexes: Array[Vector2i], color}).
+var marks: Array = []:
+	set(value):
+		marks = value
+		queue_redraw()
+var trails: Array = []:
+	set(value):
+		trails = value
 		queue_redraw()
 
 var _layout: HexLayout
@@ -36,6 +47,12 @@ func _draw() -> void:
 	_layout = HexLayout.fit(state.map, rect)
 	for h in state.map.cells():
 		draw_polyline(_closed(_layout.corners(h)), GRID_BLUE, 1.5, true)
+	for mark in marks:
+		var pts := _closed(_layout.corners(mark["hex"]))
+		draw_polyline(pts, Color(mark["color"], 0.25), 7.0, true)
+		draw_polyline(pts, mark["color"], 2.5, true)
+	for trail in trails:
+		_draw_trail(trail)
 	for body in state.bodies:
 		var center := _layout.to_pixel(body.hex)
 		if body.kind == "planet":
@@ -43,7 +60,8 @@ func _draw() -> void:
 		else:
 			_draw_moon(center, _layout.size * 0.5)
 	for ship in state.ships:
-		_draw_ship(ship)
+		if ship.alive:
+			_draw_ship(ship)
 
 
 func _draw_ship(ship: SandboxState.Ship) -> void:
@@ -55,6 +73,20 @@ func _draw_ship(ship: SandboxState.Ship) -> void:
 		_glow(line, color)
 	for line in VectorShapes.place(VectorShapes.FLAMES[ship.hull], center, angle, scale):
 		_glow(line, color.darkened(0.35))
+	# Hull bar under the ship.
+	var half := _layout.size * 0.55
+	var y := _layout.size * 0.95
+	var frac := float(ship.hp) / maxf(1.0, ship.max_hp)
+	_glow(PackedVector2Array([center + Vector2(-half, y), center + Vector2(-half + 2.0 * half * frac, y)]), color)
+
+
+func _draw_trail(trail: Dictionary) -> void:
+	var pts := PackedVector2Array()
+	for h: Vector2i in trail["hexes"]:
+		pts.append(_layout.to_pixel(h))
+	if pts.size() < 2:
+		return
+	draw_polyline(pts, Color(trail["color"], 0.5), 2.0, true)
 
 
 func _draw_planet(center: Vector2, radius: float) -> void:

@@ -1,36 +1,287 @@
 class_name SandboxContext
 extends ScreenContext
-## The ship combat sandbox: a hex map with two ships, a planet and a moon.
-## Esc (or the gamepad cancel button) goes back.
+## The ship combat sandbox, now a duel: you (green) against a computer pilot
+## (red-orange). Your turn: pick a speed (Up/Down), click the hexes you fly
+## through one at a time, Enter to go; then click the enemy to fire, or Enter
+## to hold fire. Backspace or right-click undoes a step. R restarts, Esc leaves.
 
 signal back_requested
 
+const HINT_GREEN := Color(0.3, 1.0, 0.35, 0.75)
+const SAFE := Color(0.3, 1.0, 0.35)
+const STUNT := Color(1.0, 0.75, 0.2)
+const TARGET := Color(1.0, 0.3, 0.25)
+
+## Pause between the computer's move and its shot, so you can follow it.
+var enemy_delay := 0.7
+
 ## Not called `state`: Context already has a lifecycle `state`.
 var sandbox: SandboxState
+var duel: DuelState
 var view: SandboxView
+var plan_speed := 0
+var plan_steps: Array = []
+
+var _hud: Label
+var _log: Label
+var _busy := false
 
 
 func build() -> void:
 	super.build()
 	var background := ColorRect.new()
 	background.color = Color.BLACK
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.add_child(background)
 
-	sandbox = SandboxState.make_default()
 	view = SandboxView.new()
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	view.state = sandbox
 	screen.add_child(view)
 
 	var heading := Label.new()
-	heading.text = "Ship Combat Sandbox    (Esc: back)"
+	heading.text = "Ship Duel    (Esc: back, R: restart)"
 	heading.position = Vector2(16, 12)
 	heading.add_theme_color_override("font_color", TitleContext.GREEN)
 	screen.add_child(heading)
+
+	_hud = Label.new()
+	_hud.position = Vector2(16, 38)
+	_hud.add_theme_color_override("font_color", HINT_GREEN)
+	screen.add_child(_hud)
+
+	_log = Label.new()
+	_log.anchor_top = 1.0
+	_log.anchor_bottom = 1.0
+	_log.anchor_right = 1.0
+	_log.offset_left = 16
+	_log.offset_right = -16
+	_log.offset_top = -112
+	_log.offset_bottom = -8
+	_log.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_log.add_theme_color_override("font_color", Color(0.6, 0.75, 0.6, 0.85))
+	screen.add_child(_log)
+
+	_start_duel()
+
+
+func _start_duel() -> void:
+	duel = DuelState.make_default(randi())
+	sandbox = duel.world
+	view.state = sandbox
+	_busy = false
+	_begin_plan()
+
+
+# -- Player turn ------------------------------------------------------------
+
+
+func _begin_plan() -> void:
+	plan_steps = []
+	plan_speed = duel.active.throttle if duel.active != null else 0
+	var options := duel.throttle_options(duel.active)
+	plan_speed = clampi(plan_speed, options[0], options[-1])
+	_refresh()
+
+
+## Change the planned speed by one step (only before the first hex is chosen).
+func change_speed(delta: int) -> void:
+	if not _can_plan() or not plan_steps.is_empty():
+		return
+	var options := duel.throttle_options(duel.active)
+	plan_speed = clampi(plan_speed + delta, options[0], options[-1])
+	_refresh()
+
+
+## Where the plan currently ends: hex and facing.
+func plan_end() -> Dictionary:
+	if plan_steps.is_empty():
+		return {"hex": duel.active.hex, "facing": duel.active.facing}
+	return plan_steps[-1]
+
+
+## Choose the next hex of the move. Returns true if it was a legal next step.
+func add_step(hex: Vector2i) -> bool:
+	if not _can_plan() or plan_steps.size() >= plan_speed:
+		return false
+	var end := plan_end()
+	for opt in duel.step_options(duel.active, end["hex"], end["facing"]):
+		if opt["hex"] == hex:
+			plan_steps.append(opt)
+			_refresh()
+			return true
+	return false
+
+
+func undo_step() -> void:
+	if _can_plan() and not plan_steps.is_empty():
+		plan_steps.pop_back()
+		_refresh()
+
+
+## Carry out the planned move, if it is complete.
+func confirm_move() -> bool:
+	if not _can_plan() or plan_steps.size() != plan_speed:
+		return false
+	var ok := duel.execute_move(plan_steps, plan_speed)
+	plan_steps = []
+	_refresh()
+	return ok
+
+
+func fire_at(target: SandboxState.Ship) -> bool:
+	if _busy or duel.phase != DuelState.Phase.FIRE or duel.active.team != 0:
+		return false
+	var ok := duel.fire(target)
+	if ok:
+		_after_player()
+	return ok
+
+
+func hold_fire() -> void:
+	if _busy or duel.phase != DuelState.Phase.FIRE or duel.active.team != 0:
+		return
+	duel.skip_fire()
+	_after_player()
+
+
+func _can_plan() -> bool:
+	return not _busy and duel.phase == DuelState.Phase.MOVE and duel.active != null and duel.active.team == 0
+
+
+func _after_player() -> void:
+	_refresh()
+	if duel.phase == DuelState.Phase.OVER:
+		return
+	if duel.active != null and duel.active.team == 1:
+		await _run_enemy_side()
+	_begin_plan()
+
+
+# -- Computer turn ----------------------------------------------------------
+
+
+func _run_enemy_side() -> void:
+	_busy = true
+	while duel.phase != DuelState.Phase.OVER and duel.active != null and duel.active.team == 1:
+		await _pause()
+		duel.ai_move()
+		_refresh()
+		await _pause()
+		if duel.phase == DuelState.Phase.FIRE:
+			duel.ai_fire()
+		_refresh()
+	_busy = false
+
+
+func _pause() -> void:
+	if enemy_delay > 0.0 and is_inside_tree():
+		await get_tree().create_timer(enemy_delay).timeout
+
+
+# -- Input ------------------------------------------------------------------
+
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed) or view.layout() == null:
+		return
+	if event.button_index == MOUSE_BUTTON_RIGHT:
+		undo_step()
+	elif event.button_index == MOUSE_BUTTON_LEFT:
+		click_hex(view.layout().from_pixel(event.position - view.global_position))
+
+
+## A left click on a hex: fly there, or shoot the ship in it.
+func click_hex(hex: Vector2i) -> void:
+	if duel.phase == DuelState.Phase.FIRE:
+		var target := sandbox.ship_at(hex)
+		if target != null:
+			fire_at(target)
+	else:
+		add_step(hex)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		back_requested.emit()
+	elif event.is_action_pressed(&"ui_up"):
+		change_speed(1)
+	elif event.is_action_pressed(&"ui_down"):
+		change_speed(-1)
+	elif event.is_action_pressed(&"ui_accept"):
+		if duel.phase == DuelState.Phase.MOVE:
+			confirm_move()
+		elif duel.phase == DuelState.Phase.FIRE:
+			hold_fire()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_BACKSPACE:
+			undo_step()
+		elif event.keycode == KEY_R:
+			_start_duel()
+
+
+# -- Display ----------------------------------------------------------------
+
+
+func _refresh() -> void:
+	var marks := []
+	var player := _player_ship()
+	var enemy_trails := []
+	if duel.phase == DuelState.Phase.MOVE and _can_plan():
+		var end := plan_end()
+		var turns := duel.count_turns(plan_steps)
+		if plan_steps.size() < plan_speed:
+			for opt in duel.step_options(duel.active, end["hex"], end["facing"]):
+				var over: bool = turns + (1 if opt["turned"] else 0) > duel.active.turn_budget
+				marks.append({"hex": opt["hex"], "color": STUNT if over else SAFE})
+	elif duel.phase == DuelState.Phase.FIRE and duel.active != null and duel.active.team == 0:
+		for t in duel.targets_for(duel.active):
+			marks.append({"hex": t.hex, "color": TARGET})
+	view.marks = marks
+	var trails := []
+	if _can_plan() and not plan_steps.is_empty():
+		var pts: Array[Vector2i] = [duel.active.hex]
+		for st in plan_steps:
+			pts.append(st["hex"])
+		trails.append({"hexes": pts, "color": SAFE})
+	for ship in duel.trails:
+		if ship.alive and not (_can_plan() and ship == duel.active):
+			trails.append({"hexes": duel.trails[ship], "color": SandboxView.TEAM_COLORS[ship.team % 2].darkened(0.2)})
+	view.trails = trails
+	_hud.text = _hud_text(player)
+	_log.text = "\n".join(duel.log_lines.slice(-5))
+
+
+func _player_ship() -> SandboxState.Ship:
+	for s in sandbox.ships:
+		if s.team == 0:
+			return s
+	return null
+
+
+func _hud_text(player: SandboxState.Ship) -> String:
+	if duel.phase == DuelState.Phase.OVER:
+		var verdict := "VICTORY" if duel.winner == 0 else ("DEFEAT" if duel.winner == 1 else "DRAW")
+		return "%s.  Press R to fight again, Esc to leave." % verdict
+	var enemy: SandboxState.Ship = null
+	for s in sandbox.ships:
+		if s.team == 1:
+			enemy = s
+	var status := "%s hull %d/%d   %s hull %d/%d   turn %d\n" % [player.name, player.hp, player.max_hp, enemy.name, enemy.hp, enemy.max_hp, duel.turn]
+	if _busy or duel.active == null or duel.active.team != 0:
+		return status + "Enemy move..."
+	if duel.phase == DuelState.Phase.FIRE:
+		var parts: Array[String] = []
+		for t in duel.targets_for(duel.active):
+			parts.append("%s %d%%" % [t.name, roundi(duel.hit_chance(duel.active, t) * 100.0)])
+		if parts.is_empty():
+			return status + "No target in range. Enter: end turn"
+		return status + "Click to fire (" + ", ".join(parts) + ").  Enter: hold fire"
+	var info := duel.stunt_info(duel.active, plan_steps)
+	var text := status + "Speed %d (Up/Down, %d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
+	if info["extra"] > 0:
+		text += "\nSTUNT: pilot check d10+%d vs %d, %d%% chance of trouble" % [duel.active.skill, info["difficulty"], roundi(info["fail_chance"] * 100.0)]
+	elif plan_steps.size() == plan_speed:
+		text += "\nEnter: go"
+	return text

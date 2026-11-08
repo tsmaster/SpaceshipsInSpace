@@ -1,0 +1,12 @@
+{
+  "Starling": {
+    "max_speed": 4, "min_speed": 1, "start_speed": 3,
+    "turn_budget": 1, "skill": 3,
+    "hull": 9, "gun_range": 6, "gun_damage": 3
+  },
+  "Corsair": {
+    "max_speed": 3, "min_speed": 1, "start_speed": 2,
+    "turn_budget": 2, "skill": 2,
+    "hull": 10, "gun_range": 6, "gun_damage": 3
+  }
+}

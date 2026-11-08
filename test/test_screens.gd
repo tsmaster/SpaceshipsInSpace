@@ -225,3 +225,45 @@ func test_root_opens_placeholder_then_returns_to_menu() -> void:
 	_press_key(KEY_SPACE)
 	await get_tree().process_frame
 	assert_object(root.get_child_context()).is_instanceof(MainMenuContext)
+
+
+func test_duel_player_turn_flows_to_the_enemy_and_back() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.enemy_delay = 0.0
+	await parent.replace_child(sandbox)
+	var me := sandbox.duel.active
+	assert_int(me.team).is_equal(0)
+	# Fly straight ahead, one chosen hex at a time.
+	for i in sandbox.plan_speed:
+		var end := sandbox.plan_end()
+		assert_bool(sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))).is_true()
+	assert_bool(sandbox.confirm_move()).is_true()
+	assert_int(sandbox.duel.phase).is_equal(DuelState.Phase.FIRE)
+	sandbox.hold_fire()
+	await get_tree().process_frame
+	# The computer has moved and it is the player's turn again.
+	assert_int(sandbox.duel.turn).is_equal(2)
+	assert_object(sandbox.duel.active).is_same(me)
+	assert_int(sandbox.duel.phase).is_equal(DuelState.Phase.MOVE)
+
+
+func test_duel_refuses_a_hex_that_is_not_next() -> void:
+	var sandbox := SandboxContext.new()
+	await parent.replace_child(sandbox)
+	assert_bool(sandbox.add_step(sandbox.duel.active.hex + Vector2i(5, 5))).is_false()
+	assert_bool(sandbox.confirm_move()).is_false()
+
+
+func test_duel_speed_changes_only_before_choosing_hexes() -> void:
+	var sandbox := SandboxContext.new()
+	await parent.replace_child(sandbox)
+	var start := sandbox.plan_speed
+	sandbox.change_speed(1)
+	assert_int(sandbox.plan_speed).is_equal(start + 1)
+	var end := sandbox.plan_end()
+	sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))
+	sandbox.change_speed(-1)
+	assert_int(sandbox.plan_speed).is_equal(start + 1)
+	sandbox.undo_step()
+	sandbox.change_speed(-1)
+	assert_int(sandbox.plan_speed).is_equal(start)

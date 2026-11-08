@@ -62,6 +62,10 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     fleets with command groups.
   - **Battlefield features, in order:** asteroids, then planets (block hexes, can be
     orbited). Debris and dust clouds are interesting but later.
+  - **Playtest note (first duel prototype):** the author enjoyed sweeping around
+    the planet and getting onto the enemy's tail to shoot from its "six". Position
+    behind a ship felt rewarding even though firing has no arcs yet, so a rear-arc
+    bonus (tailing, Q6) is the natural next thing to try.
   - **Open:** dice randomness (Q4), damage and crew link (Q9), capital ships (Q11),
     game ranking (Q13), crew stats (Q14).
   - **To reconcile when building it:** a flat budget is a hard cap, while the hazard
@@ -196,6 +200,8 @@ The designer played *Pirates!* (Apple II). Ideas to carry over:
 - **Short, readable encounters:** a couple of minutes each; the target for mobile.
 - **Flexible allegiances:** switch sides when it pays; reputation follows you.
 - **Multiple tactical modes in one sandbox:** ship combat, personal fights, and land raids wrapped in one campaign.
+
+**[Open, to think about]** Open world versus linear missions. *Pirates!* was an open world before the term existed: the player chose where to sail, which ships to attack and which ports to visit. *Wing Commander* and *X-Wing* / *TIE Fighter* are much more linear, with the story pulling the player from mission to mission. The campaign layer has to decide where between these it sits (for example, a linear story spine with open, generated jobs between story missions, or a pure sandbox). Not decided; the author wants time to think.
 
 What this game adds over Pirates!: crew with names and minds of their own, rather than the captain being the only real character.
 

@@ -1,0 +1,201 @@
+extends GdUnitTestSuite
+
+var duel: DuelState
+var me: SandboxState.Ship
+var foe: SandboxState.Ship
+
+
+func before_test() -> void:
+	duel = DuelState.make_default(7)
+	me = duel.world.ships[0]
+	foe = duel.world.ships[1]
+
+
+func _straight(ship: SandboxState.Ship, n: int) -> Array:
+	var steps := []
+	var h := ship.hex
+	for i in n:
+		h = Hex.neighbor(h, ship.facing)
+		steps.append({"hex": h, "facing": ship.facing, "turned": false})
+	return steps
+
+
+func test_the_game_starts_on_the_players_move() -> void:
+	assert_int(duel.phase).is_equal(DuelState.Phase.MOVE)
+	assert_object(duel.active).is_same(me)
+
+
+func test_throttle_moves_one_step_and_respects_limits() -> void:
+	assert_array(duel.throttle_options(me)).is_equal([2, 3, 4])
+	me.strain = 1
+	assert_array(duel.throttle_options(me)).is_equal([2, 3])
+	me.throttle = 1
+	me.strain = 0
+	assert_array(duel.throttle_options(me)).is_equal([1, 2])
+
+
+func test_a_ship_can_go_straight_or_turn_one_side() -> void:
+	var opts := duel.step_options(me, me.hex, me.facing)
+	assert_int(opts.size()).is_equal(3)
+	var turned := opts.filter(func(o: Dictionary) -> bool: return o["turned"])
+	assert_int(turned.size()).is_equal(2)
+
+
+func test_planets_and_other_ships_block_movement() -> void:
+	var planet := duel.world.bodies[0].hex
+	assert_bool(duel.is_blocked(me, planet)).is_true()
+	assert_bool(duel.is_blocked(me, foe.hex)).is_true()
+	assert_bool(duel.is_blocked(me, Vector2i(-50, -50))).is_true()
+	assert_bool(duel.is_blocked(me, me.hex)).is_false()
+
+
+func test_turns_within_the_budget_are_not_stunts() -> void:
+	var steps := [{"turned": true}, {"turned": false}]
+	var info := duel.stunt_info(me, steps)
+	assert_int(info["turns"]).is_equal(1)
+	assert_int(info["extra"]).is_equal(0)
+	assert_float(info["fail_chance"]).is_equal(0.0)
+
+
+func test_extra_turns_are_a_risky_stunt() -> void:
+	var info := duel.stunt_info(me, [{"turned": true}, {"turned": true}])
+	assert_int(info["extra"]).is_equal(1)
+	assert_int(info["difficulty"]).is_equal(7)
+	# Skill 3: d10 + 3 must reach 7, so a roll of 1, 2 or 3 fails.
+	assert_float(info["fail_chance"]).is_equal_approx(0.3, 0.0001)
+	var worse := duel.stunt_info(me, [{"turned": true}, {"turned": true}, {"turned": true}])
+	assert_float(worse["fail_chance"]).is_greater(info["fail_chance"])
+
+
+func test_a_straight_move_updates_ship_and_throttle() -> void:
+	var start := me.hex
+	var steps := _straight(me, 3)
+	assert_bool(duel.execute_move(steps, 3)).is_true()
+	assert_int(Hex.distance(start, me.hex)).is_equal(3)
+	assert_int(me.throttle).is_equal(3)
+	assert_int(duel.phase).is_equal(DuelState.Phase.FIRE)
+
+
+func test_illegal_moves_are_refused() -> void:
+	assert_bool(duel.execute_move(_straight(me, 3), 4)).is_false()  # wrong length
+	assert_bool(duel.execute_move(_straight(me, 5), 5)).is_false()  # speed jump
+	var bad := _straight(me, 3)
+	bad[1]["hex"] = bad[1]["hex"] + Vector2i(3, 0)  # teleport
+	assert_bool(duel.execute_move(bad, 3)).is_false()
+	assert_int(duel.phase).is_equal(DuelState.Phase.MOVE)
+
+
+func test_the_move_is_logged_and_leaves_a_trail() -> void:
+	var start := me.hex
+	duel.execute_move(_straight(me, 2), 2)
+	assert_int(duel.trails[me].size()).is_equal(3)
+	assert_object(duel.trails[me][0]).is_equal(start)
+
+
+func test_stunt_hazards_follow_the_pilot_check() -> void:
+	# Force a stunt with no safe pilot: skill 0 and two extra turns.
+	me.skill = 0
+	me.turn_budget = 0
+	me.hp = 100
+	var failures := 0
+	for seed_value in range(1, 40):
+		var d := DuelState.make_default(seed_value)
+		var s := d.world.ships[0]
+		s.skill = 0
+		s.turn_budget = 0
+		var f := Hex.rotate_facing(s.facing, 1)
+		var steps := [{"hex": Hex.neighbor(s.hex, f), "facing": f, "turned": true}, {"hex": Hex.neighbor(Hex.neighbor(s.hex, f), f), "facing": f, "turned": false}]
+		assert_bool(d.execute_move(steps, 2)).is_true()
+		if d.log_lines.any(func(l: String) -> bool: return l.contains("hazard")):
+			failures += 1
+	# Difficulty 7, skill 0: fails on rolls 1..6 (60%), so both outcomes occur.
+	assert_int(failures).is_greater(5)
+	assert_int(failures).is_less(39)
+
+
+func test_planets_block_line_of_sight() -> void:
+	var planet := duel.world.bodies[0].hex
+	var a := planet + Vector2i(-2, 0)
+	var b := planet + Vector2i(2, 0)
+	assert_bool(duel.has_line_of_sight(a, b)).is_false()
+	assert_bool(duel.has_line_of_sight(a, a + Vector2i(0, 2))).is_true()
+
+
+func test_close_and_skilled_shots_are_easier() -> void:
+	foe.hex = me.hex + Vector2i(2, 0)
+	var near := duel.hit_need(me, foe)
+	foe.hex = me.hex + Vector2i(5, 0)
+	assert_int(duel.hit_need(me, foe)).is_greater(near)
+	var before := duel.hit_need(me, foe)
+	me.skill += 1
+	assert_int(duel.hit_need(me, foe)).is_equal(before - 1)
+
+
+func test_targets_need_range() -> void:
+	assert_array(duel.targets_for(me)).is_empty()  # 12 hexes apart
+	foe.hex = me.hex + Vector2i(0, 3)
+	assert_array(duel.targets_for(me)).contains_exactly([foe])
+	me.jammed = true
+	assert_array(duel.targets_for(me)).is_empty()
+
+
+func test_firing_ends_the_turn_and_passes_to_the_other_side() -> void:
+	foe.hex = me.hex + Vector2i(0, 3)
+	duel.execute_move(_straight(me, 2), 2)
+	foe.hex = me.hex + Vector2i(0, 3)
+	assert_bool(duel.fire(foe)).is_true()
+	assert_object(duel.active).is_same(foe)
+	assert_int(duel.phase).is_equal(DuelState.Phase.MOVE)
+
+
+func test_holding_fire_also_passes_the_turn() -> void:
+	duel.execute_move(_straight(me, 2), 2)
+	assert_bool(duel.skip_fire()).is_true()
+	assert_object(duel.active).is_same(foe)
+
+
+func test_a_destroyed_ship_ends_the_battle() -> void:
+	foe.hp = 1
+	duel.execute_move(_straight(me, 2), 2)
+	foe.hex = me.hex + Vector2i(0, 1)
+	me.skill = 10  # needs 2: try seeds until one hits
+	var hit := false
+	for i in 30:
+		if duel.phase != DuelState.Phase.FIRE:
+			break
+		duel.fire(foe)
+		hit = not foe.alive
+		if not hit:
+			# the miss passed the turn; hand it back to the player to try again
+			duel.skip_fire()
+			duel.execute_move(duel.ai_plan(me)["steps"], duel.ai_plan(me)["speed"])
+	assert_bool(foe.alive).is_false()
+	assert_int(duel.phase).is_equal(DuelState.Phase.OVER)
+	assert_int(duel.winner).is_equal(0)
+
+
+func test_the_computer_plans_a_legal_safe_move() -> void:
+	duel.execute_move(_straight(me, 2), 2)
+	duel.skip_fire()
+	var plan := duel.ai_plan(foe)
+	assert_bool(duel.is_valid_move(foe, plan["steps"], plan["speed"])).is_true()
+	assert_int(duel.stunt_info(foe, plan["steps"])["extra"]).is_equal(0)
+
+
+func test_the_computer_closes_the_distance() -> void:
+	duel.execute_move(_straight(me, 2), 2)
+	duel.skip_fire()
+	var before := Hex.distance(foe.hex, me.hex)
+	duel.ai_move()
+	assert_int(Hex.distance(foe.hex, me.hex)).is_less(before)
+
+
+func test_two_computer_pilots_finish_a_battle() -> void:
+	for seed_value in [1, 2, 3]:
+		var d := DuelState.make_default(seed_value)
+		var guard := 0
+		while d.phase != DuelState.Phase.OVER and guard < 200:
+			d.ai_move()
+			d.ai_fire()
+			guard += 1
+		assert_int(d.phase).is_equal(DuelState.Phase.OVER)
