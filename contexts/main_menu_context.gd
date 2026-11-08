@@ -11,6 +11,7 @@ enum Choice {
 	SHIP_COMBAT_SANDBOX,
 	CREW_ROSTER,
 	SETTINGS,
+	CREDITS,
 	QUIT,
 }
 
@@ -47,6 +48,7 @@ func build() -> void:
 	_items.add_item("Ship Combat Sandbox", Choice.SHIP_COMBAT_SANDBOX)
 	_items.add_item("Crew Roster", Choice.CREW_ROSTER)
 	_items.add_item("Settings", Choice.SETTINGS)
+	_items.add_item("Credits", Choice.CREDITS)
 	_items.add_item("Quit", Choice.QUIT)
 
 
@@ -55,8 +57,9 @@ func setup() -> void:
 	title.text = _title
 	title.position = Vector2(64, 56)
 	var settings := LabelSettings.new()
-	settings.font_size = 32
+	settings.font_size = 48
 	settings.font_color = TitleContext.GREEN
+	settings.font = TitleContext.TITLE_FONT
 	title.label_settings = settings
 	screen.add_child(title)
 	_menu.open(_items)

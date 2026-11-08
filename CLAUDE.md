@@ -45,6 +45,7 @@ from UI.
 ```
 core/       pure logic (hex/, grid/, rng.gd)
 contexts/   Context subclasses: GameRoot, and one per screen/game layer
+assets/     fonts etc.; each folder has a README with credits and licenses
 data/       JSON game data (ships/ ...)
 scenes/     main.tscn (just a Node running GameRoot)
 test/       gdUnit4 suites
@@ -55,9 +56,10 @@ addons/     bdg_context, bdg_retro_menu, gdUnit4 (copied from ../MeatEngine)
 ## Addons
 
 `addons/bdg_context`, `bdg_retro_menu` and `gdUnit4` are **copies** from the
-author's `../MeatEngine` repo (copied from its commit `1c38441`). Do not edit
-them here; fix them upstream in MeatEngine and re-copy. Read MeatEngine's
-`CLAUDE.md` and each addon's README for their APIs.
+author's `../MeatEngine` repo (the same addons CWG2026 uses). Do not edit them
+here; fix them upstream in MeatEngine, then run `./sync_addons.sh` (rsync
+`--delete`, compares by checksum; `--check` is a dry run) and commit. Read
+MeatEngine's `CLAUDE.md` and each addon's README for their APIs.
 
 - `Context` (`Node`): virtual `build()`, `setup()` (may `await`), `tear_down()`;
   `replace_child(ctx, bind)` mounts a child. Each subclass declares its own typed
@@ -67,8 +69,12 @@ them here; fix them upstream in MeatEngine and re-copy. Read MeatEngine's
 - Screens extend `ScreenContext` (`contexts/screen_context.gd`), which owns a
   full-rect `screen` Control. "Any press" screens listen in `_input`, not
   `_unhandled_input`, because a full-screen Control swallows mouse clicks first.
+- "Any press" screens ignore presses for `input_delay_seconds` (0.5 s) after they
+  appear, so a held key cannot skip them; tests set it to 0 on the screen.
+  Use `accepts_press(event)`.
 - Flow so far: `GameRoot` mounts `TitleContext`, then `MainMenuContext`; menu
-  entries without a feature yet open `ComingSoonContext`.
+  entries without a feature yet open `ComingSoonContext`, and Credits opens
+  `CreditsContext` (a `RetroTextPanel`; add new credits and licenses there).
 - `RetroMenu`: pixel-style panel menus driven by a `RetroMenuItem` tree.
 
 ## Commands
@@ -93,5 +99,10 @@ Test reports go to `reports/` (git-ignored). Lint/format with gdtoolkit
 
 - Tests: gdUnit4 suites in `test/`, one `test_<module>.gd` per module. Add tests
   with every core logic change.
+- Fonts: Lazenby (`TitleContext.TITLE_FONT`) is for big titles only; functional
+  text (hints, menus, labels) uses the default font for now.
+- Fonts: only bundle fonts whose license allows it (the title font is CC BY-SA,
+  see `assets/fonts/README.md`). Westminster itself and Typodermic's Minicomputer
+  are not redistributable in a game.
 - Keep `.uid` files in git (Godot 4.4+ convention).
 - Commit only when asked.

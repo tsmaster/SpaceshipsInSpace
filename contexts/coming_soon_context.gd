@@ -35,7 +35,7 @@ func setup() -> void:
 # _input, not _unhandled_input: the full-screen background Control would
 # otherwise swallow mouse clicks before they got here.
 func _input(event: InputEvent) -> void:
-	if _done or not ScreenContext.is_any_press(event):
+	if _done or not accepts_press(event):
 		return
 	_done = true
 	get_viewport().set_input_as_handled()

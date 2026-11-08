@@ -6,6 +6,8 @@ extends ScreenContext
 signal dismissed
 
 const GREEN := Color(0.2, 1.0, 0.3)
+## Lazenby Computer Smooth (CC BY-SA); see assets/fonts/README.md.
+const TITLE_FONT := preload("res://assets/fonts/LazenbyCompSmooth.ttf")
 
 var _title := ""
 var _done := false
@@ -33,14 +35,14 @@ func setup() -> void:
 	box.add_theme_constant_override("separation", 48)
 	center.add_child(box)
 
-	box.add_child(_make_label(_title, 72, GREEN))
+	box.add_child(_make_label(_title, 88, GREEN, TITLE_FONT))
 	box.add_child(_make_label("Press any key", 24, GREEN.darkened(0.4)))
 
 
 # _input, not _unhandled_input: the full-screen background Control would
 # otherwise swallow mouse clicks before they got here.
 func _input(event: InputEvent) -> void:
-	if _done or not ScreenContext.is_any_press(event):
+	if _done or not accepts_press(event):
 		return
 	_done = true
 	# Mark the event handled before emitting: the listener mounts the next
@@ -50,12 +52,16 @@ func _input(event: InputEvent) -> void:
 	dismissed.emit()
 
 
-func _make_label(text: String, size: int, color: Color) -> Label:
+func _make_label(
+	text: String, size: int, color: Color, font: Font = null
+) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var settings := LabelSettings.new()
 	settings.font_size = size
 	settings.font_color = color
+	if font != null:
+		settings.font = font
 	label.label_settings = settings
 	return label

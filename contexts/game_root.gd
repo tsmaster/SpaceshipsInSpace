@@ -36,6 +36,12 @@ func mount_coming_soon(feature: String) -> bool:
 	)
 
 
+func mount_credits() -> bool:
+	var credits := CreditsContext.new()
+	credits.back_requested.connect(mount_main_menu)
+	return await replace_child(credits)
+
+
 func _on_choice_made(choice: int) -> void:
 	match choice:
 		MainMenuContext.Choice.QUIT:
@@ -50,3 +56,5 @@ func _on_choice_made(choice: int) -> void:
 			mount_coming_soon("Crew Roster")
 		MainMenuContext.Choice.SETTINGS:
 			mount_coming_soon("Settings")
+		MainMenuContext.Choice.CREDITS:
+			mount_credits()

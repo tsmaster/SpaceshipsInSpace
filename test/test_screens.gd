@@ -51,6 +51,7 @@ func _mount_title() -> TitleContext:
 	await parent.replace_child(
 		title, func() -> void: title.bind_dependencies("Test Title")
 	)
+	title.input_delay_seconds = 0.0
 	return title
 
 
@@ -68,6 +69,16 @@ func test_title_dismisses_on_a_mouse_click() -> void:
 	title.dismissed.connect(func() -> void: dismissed[0] += 1)
 	_click()
 	assert_int(dismissed[0]).is_equal(1)
+
+
+func test_title_ignores_presses_during_the_input_delay() -> void:
+	var title := await _mount_title()
+	title.input_delay_seconds = 60.0
+	var dismissed := [0]
+	title.dismissed.connect(func() -> void: dismissed[0] += 1)
+	_press_key(KEY_SPACE)
+	_click()
+	assert_int(dismissed[0]).is_equal(0)
 
 
 func test_title_ignores_key_release_and_repeat() -> void:
@@ -95,6 +106,15 @@ func test_title_shows_the_game_title() -> void:
 	for label in title.screen.find_children("*", "Label", true, false):
 		texts.append(label.text)
 	assert_array(texts).contains(["Test Title"])
+
+
+func test_title_uses_the_title_font() -> void:
+	var title := await _mount_title()
+	var big: Label
+	for label in title.screen.find_children("*", "Label", true, false):
+		if label.text == "Test Title":
+			big = label
+	assert_object(big.label_settings.font).is_same(TitleContext.TITLE_FONT)
 
 
 func test_main_menu_reports_the_chosen_entry() -> void:
@@ -127,10 +147,33 @@ func test_coming_soon_returns_on_a_key() -> void:
 	await parent.replace_child(
 		screen, func() -> void: screen.bind_dependencies("Thing")
 	)
+	screen.input_delay_seconds = 0.0
 	var backed := [0]
 	screen.back_requested.connect(func() -> void: backed[0] += 1)
 	_press_key(KEY_ENTER)
 	assert_int(backed[0]).is_equal(1)
+
+
+func test_credits_close_returns_to_the_menu() -> void:
+	var credits := CreditsContext.new()
+	await parent.replace_child(credits)
+	var backed := [0]
+	credits.back_requested.connect(func() -> void: backed[0] += 1)
+	_press_action(&"ui_cancel")
+	assert_int(backed[0]).is_equal(1)
+
+
+func test_root_opens_credits_from_the_menu() -> void:
+	var root := QuietRoot.new()
+	add_child(root)
+	auto_free(root)
+	await root.start()
+	await root.mount_main_menu()
+	for i in 5:
+		_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Credits
+	await get_tree().process_frame
+	assert_object(root.get_child_context()).is_instanceof(CreditsContext)
 
 
 func test_root_goes_from_title_to_main_menu() -> void:
@@ -140,6 +183,8 @@ func test_root_goes_from_title_to_main_menu() -> void:
 	await root.start()
 	await root.mount_title()
 	assert_object(root.get_child_context()).is_instanceof(TitleContext)
+	var title := root.get_child_context() as TitleContext
+	title.input_delay_seconds = 0.0
 	_press_key(KEY_SPACE)
 	await get_tree().process_frame
 	assert_object(root.get_child_context()).is_instanceof(MainMenuContext)
@@ -154,6 +199,7 @@ func test_root_opens_placeholder_then_returns_to_menu() -> void:
 	_press_action(&"ui_accept")  # New Campaign
 	await get_tree().process_frame
 	assert_object(root.get_child_context()).is_instanceof(ComingSoonContext)
+	(root.get_child_context() as ComingSoonContext).input_delay_seconds = 0.0
 	_press_key(KEY_SPACE)
 	await get_tree().process_frame
 	assert_object(root.get_child_context()).is_instanceof(MainMenuContext)
