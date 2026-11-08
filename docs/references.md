@@ -296,18 +296,132 @@ hits, morale, the Warship Display Form (WDF) sheets, and the ship data.
 ### Star Warriors (West End Games, 1987)
 
 - **Author:** a West End Games game set in the Star Wars universe, about
-  starfighter combat.
+  starfighter combat. The author downloaded the rules (a scan of the PDF
+  "WEG40201 - Star Warriors Starfighter Combat Boardgame", 66 pages, in
+  `reference_materials/`).
 - **Web:** boxed game by Douglas Kaufman and Peter Corless, 2 to 6 players. It
   covers X-, Y-, A- and B-Wings against TIE fighters and interceptors, plus
   fights against a Star Destroyer. Rules come in Standard, Advanced and Optional
-  levels. **Movement is simultaneous**, with a difficulty value that rises with
-  how many maneuvers are attempted and how complex they are. The difficulty
-  values match West End's *Star Wars* role-playing game.
-- **Why it matters here:** `design.md` asks whether ship combat should use
-  alternating turns or simultaneous planning (Frozen Synapse style). We chose
-  alternating turns for the prototype. Star Warriors is a tabletop precedent for
-  the simultaneous option, if we revisit it.
-- **Worth borrowing: TBD.**
+  levels. The difficulty values match West End's *Star Wars* role-playing game.
+  (A web summary said "movement is simultaneous"; the rulebook shows it is
+  more subtle, see below.)
+- **Read from the author's PDF** (a scan with no text layer, read page by page
+  on 2026-11-08; paraphrased, not quoted; page numbers are the rulebook's). Read:
+  contents, setup (pp. 6-8), game sequence (8-9), planning (9-10), hazards
+  (10-11), markers (12), choosing ships (13), movement (14-16), fire (16-18),
+  damage (18-19), hex-point facing (22), the chart folder's damage code summary,
+  Star Destroyers (35-37), asteroids (37-39) and the start of the Force (39).
+  Not read: gunners, wings, turret guns, missiles, the targeting computers, the
+  scenarios, ship purchasing, and the rest of the Force chapter.
+- **Why it is the best match yet for our design:** it is cinematic, has no
+  inertia beyond a speed setting, and makes **pilot skill** decide how far a
+  ship can push its maneuvers. Its parts:
+  - **The turn:** initiative (each side rolls its best pilot's skill; ties go to
+    the faster ship), then secret **planning**, a **hazard** phase, a **markers**
+    phase (throttle, shields, targeting), then **ship phases**, then bookkeeping.
+    So planning is simultaneous and secret, but execution is one ship at a time.
+  - **Planned actions with difficulty numbers (the key idea):** a ship's actions
+    are named maneuvers (bank, overturn, slip, roll, jink, half loop,
+    accelerate, overspeed, pinpoint fire, snap fire, targeting, angle
+    deflectors, and so on), each with a difficulty number on the ship's control
+    sheet. A player may put any number of actions on a ship and may **double** an
+    action for a bigger effect and double difficulty. A planned action **must**
+    be completed.
+  - **The hazard check:** the ship's total difficulty is compared with a roll of
+    the pilot's **piloting skill** (a dice code such as 4D+2). If the roll meets
+    the difficulty, nothing happens. Otherwise the ship suffers **one hazard per
+    5 points of shortfall** (and a minor hazard for the remainder). Each hazard
+    is a roll on a table, with the row picked by the letter code of the actions
+    planned, with effects such as: an action penalty, losing one of the planned
+    actions, a random speed change, a forced roll, higher turn number, engine
+    damage, gun damage, lateral control or stabilizer damage, power loss (a
+    shield), body damage, or **a permanent drop in the pilot's skill**. The ship
+    still makes its move, but the more it attempts, the more can go wrong.
+  - **Speed and turning:** a throttle sets speed (accelerate +1, overaccelerate
+    +3, double +2 and +4, decelerate and overdecelerate the same way down;
+    overspeed lets a ship briefly exceed its maximum). A ship **must move exactly
+    its speed in hexes** in the direction it faces, so it cannot hover. The
+    **turn number** is how many hexes it must move straight before turning one
+    hex side (60 degrees), and turning is free. It depends on speed and is
+    changed by actions: bank -1 (double -2), overturn -3 (double -4), slip, roll
+    and jink +1, plus damage. It never goes below one half (turn twice per hex),
+    and a ship at speed 0 can turn freely. **Unlike Starfire II, the count starts
+    fresh every game-turn.** A **slip** moves diagonally sideways without
+    changing facing; a **half loop** reverses facing (three hex sides) in one
+    hex, at the cost of one hex of movement. The map **scrolls** when a ship
+    reaches the edge (all counters shift five hexes), or the ship escapes.
+  - **Who moves when:** the side with initiative chooses any ship, **even an
+    enemy's**, to move and fire first; the sides then alternate choosing. A ship
+    that is **tailing** an enemy (the enemy is in its front center arc, it is in
+    the enemy's rear center arc, within ten hexes) may **steal** the enemy's move
+    (move first) or, if the enemy is chosen, **pass** its own move so that the
+    enemy ship completes first and it follows. Tailing chains can cascade.
+  - **Fire:** a ship fires only in its own phase, only at a target in its front
+    center arc within 5 hexes (60 degree arcs, six per ship), and each gun
+    rolls the pilot's **gunnery skill** against a difficulty set by the range
+    plus modifiers: relative speed (facing opposite ways adds both speeds; the
+    same way adds the difference), a target that jinks (+5) or rolls, **pinpoint
+    fire** (-5), **targeting** a tailed ship (-5, but the targeter becomes easier
+    to hit), and a penalty to gunnery skill for firing several guns. **Snap fire**
+    lets a ship shoot once in the middle of its move.
+  - **Damage:** a hit's power depends on range, minus 1 per shield on the side
+    that faced the shot (shields are markers in front and rear boxes, which the
+    "angle deflectors" action can move). Roll two dice, add the power, and read
+    the Fire Table by quarter hit: 2 or less is no damage, 14 or more destroys
+    the ship, and results in between are the damage codes above. **Body points**
+    are the ship's hull. Ion cannons ignore shields but cause no body damage.
+  - **Capital ships:** a Star Destroyer occupies 8 hexes, moves at a fixed
+    speed 5 and turn number 3 with no planned actions, and can be crossed by
+    fighters. It has structure points (nine) rather than body points and a shield
+    that weakens as it is damaged; a fighter can take off at most one structure
+    point per attack, and only a lucky natural 12 reaches a vital system. A
+    destroyed rebel ship may still **complete its move as a kamikaze** into a
+    destroyer (hit chance falls with distance). That is a precedent for a
+    **multi-hex ship**, which `design.md` leaves open.
+  - **Asteroids:** players alternate placing them by size; they move after the
+    markers phase, with the **non-initiative player** choosing a size class and
+    direction and rolling a die for distance; collisions bounce and the smaller
+    one is destroyed. A ship that shares a hex with an asteroid rolls piloting
+    against 3 times the asteroid's size plus its action difficulty, and takes
+    body damage equal to the shortfall (shields help). Asteroids can be shot or
+    reduced by destroyers.
+  - **The Force:** a pilot may have a Force skill and Force points, used once per
+    turn, announced rather than planned, and often resisted by the enemy pilot.
+    (The seven Force actions are on the next page, not read.) This is a model
+    for "special crew abilities".
+  - **Random crews:** each pilot's quality (poor, average, veteran) sets how many
+    dice are rolled on a table to produce piloting and gunnery codes, so pilots
+    are individuals (`design.md` pillar 1).
+- **Compared with the other games:** like Knight Hawks and Star Blazers, speed is
+  carried between turns, but here it is set by a throttle, not by a fixed energy
+  budget, and ships always fly forward. Its turn number is Starfire's "turn
+  mode" but resets each turn and can be bought down by bank and overturn
+  actions. The planned-actions-plus-skill-check idea is much closer to our
+  crew-driven vision than the others: movement limits are soft (you can try
+  anything, at a risk) rather than hard.
+- **Possible uses for us** (these fit the cinematic, crew-focused direction):
+  1. **Orders with difficulty numbers, checked against crew skill** instead of
+     hard limits. A bold maneuver is allowed, and failure costs the ship
+     something specific. This is the "risky stunt" idea we found in the Knight
+     Hawks fan rewrite, but fully worked out.
+  2. **A hazard table whose results hit the crew:** lost actions, skill loss,
+     damaged systems. This links ship combat to crew and to injuries and scars.
+  3. **Turn number from speed**, bought down by maneuver actions (bank and
+     overturn), as a simple, data-driven turn rule.
+  4. **Initiative that lets you choose which ship moves next**, with
+     **tailing, passing and stealing a move** as a positional reward.
+  5. **Front-arc-only firing** with relative-speed and maneuver modifiers.
+  6. **Damage that degrades specific capabilities** (speed, guns, turning).
+  7. **A digital version removes the bookkeeping** that makes this game heavy on
+     paper (control sheets, markers, tables), so its complexity is affordable;
+     the cost moves to UI clarity.
+  8. **Capital ships** as fixed-course, multi-hex units with structure points.
+- **Cautions:** it is built for fighters, so a ship must keep moving; big
+  capital ships need different rules (as the Star Destroyer section shows). It
+  also leans on many dice rolls and tables, and `design.md` prefers fewer,
+  higher-stakes rolls (risk of variance).
+- **Next to read:** the Force chapter's seven actions, gunners (advanced crew),
+  wings, turret guns, targeting computers, and a scenario.
 
 ### Starfire II (the author had a copy as a kid)
 
