@@ -20,7 +20,7 @@ signal event_logged(event: Dictionary)
 signal drifted(moves: Array)
 
 ## Bump when a rules change would make old battle logs replay differently.
-const RULES_VERSION := 6
+const RULES_VERSION := 7
 
 const HAZARDS := [
 	"hull stress (1 damage)",
@@ -66,8 +66,9 @@ var _next_rock_id := 0
 ## Asteroids are scattered at least this far from each ship.
 const ASTEROID_KEEP_CLEAR := 3
 
-## Rocks drift one hex along their fixed heading every this many full rounds.
-const ASTEROID_PERIOD := 2
+## Each rock drifts one hex along its fixed heading every 1, 2 or 3 full rounds
+## (chosen at random per rock), starting at a random point in that cycle.
+const ASTEROID_MAX_PERIOD := 3
 ## Hull damage when a rock drifts into a ship (the ship is also shoved along).
 const ASTEROID_DAMAGE := 2
 
@@ -77,7 +78,7 @@ const ASTEROID_DAMAGE := 2
 static func make_default(p_seed := 1, asteroid_count := 6) -> DuelState:
 	var d := DuelState.new()
 	d.world = SandboxState.make_default()
-	d.world.scatter_asteroids(asteroid_count, GameRng.new(p_seed + 7919), ASTEROID_KEEP_CLEAR, ASTEROID_PERIOD)
+	d.world.scatter_asteroids(asteroid_count, GameRng.new(p_seed + 7919), ASTEROID_KEEP_CLEAR, ASTEROID_MAX_PERIOD)
 	d.asteroid_target = d.world.asteroids().size()
 	d._next_rock_id = d.asteroid_target
 	d._drift_rng = GameRng.new(p_seed + 104729)
@@ -429,22 +430,6 @@ func _push_blocked(h: Vector2i) -> bool:
 	return false
 
 
-## The timer value (1 = moves at the next drift) that the fewest moving rocks
-## have, so new rocks keep the field staggered instead of moving all at once.
-func _least_used_timer() -> int:
-	var counts := {}
-	for t in range(1, ASTEROID_PERIOD + 1):
-		counts[t] = 0
-	for b in world.asteroids():
-		if b.heading >= 0 and counts.has(b.timer):
-			counts[b.timer] += 1
-	var best := 1
-	for t in range(1, ASTEROID_PERIOD + 1):
-		if counts[t] < counts[best]:
-			best = t
-	return best
-
-
 ## A new rock at a random edge hex, heading inward. It slides in from just off
 ## the map. Returns null if no edge hex is free.
 func _spawn_asteroid(moves: Array) -> SandboxState.Body:
@@ -461,8 +446,8 @@ func _spawn_asteroid(moves: Array) -> SandboxState.Body:
 		rock.id = _next_rock_id
 		_next_rock_id += 1
 		rock.heading = heading
-		rock.period = ASTEROID_PERIOD
-		rock.timer = _least_used_timer()
+		rock.period = _drift_rng.randi_range(1, ASTEROID_MAX_PERIOD)
+		rock.timer = _drift_rng.randi_range(1, rock.period)
 		world.bodies.append(rock)
 		moves.append({"thing": rock, "from": rock.hex - dir, "to": rock.hex})
 		return rock

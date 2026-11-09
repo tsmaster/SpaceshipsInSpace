@@ -193,39 +193,44 @@ func test_the_view_slides_things_for_a_moment() -> void:
 	assert_bool(view.is_sliding()).is_false()
 
 
-func test_rocks_are_staggered_so_half_move_on_any_round() -> void:
-	var d := DuelState.make_default(8, 6)
-	assert_int(DuelState.ASTEROID_PERIOD).is_equal(2)
-	for _i in range(5):
-		assert_int(d.asteroid_forecast().size()).is_equal(3)
-		for _s in range(2):
-			d.hold_position()
-			d.skip_fire()
-		if d.phase == DuelState.Phase.OVER:
-			break
+func test_rocks_get_all_three_speeds_and_random_starting_points() -> void:
+	var d := DuelState.make_default(8, 40)
+	var periods := {}
+	var timers := {}
+	for rock in d.world.asteroids():
+		periods[rock.period] = true
+		timers[rock.timer] = true
+		assert_int(rock.period).is_between(1, DuelState.ASTEROID_MAX_PERIOD)
+		assert_int(rock.timer).is_between(1, rock.period)
+	assert_array(periods.keys()).contains_exactly_in_any_order([1, 2, 3])
+	assert_array(timers.keys()).contains_exactly_in_any_order([1, 2, 3])
 
 
-func test_each_rock_moves_every_other_round_and_not_in_between() -> void:
-	var d := DuelState.make_default(8, 6)
-	var rock := d.world.asteroids()[0]
-	var moved: Array[bool] = []
-	for _i in range(6):
-		if d.phase == DuelState.Phase.OVER or not d.world.bodies.has(rock):
-			break
-		var before := rock.hex
-		for _s in range(2):
-			d.hold_position()
-			d.skip_fire()
-		moved.append(rock.hex != before)
-	# Alternating, whichever round it starts on (a hit or an exit ends the check).
-	for i in range(1, moved.size()):
-		assert_bool(moved[i]).is_not_equal(moved[i - 1])
-
-
-func test_rocks_entering_keep_the_field_staggered() -> void:
-	var d := DuelState.make_default(2, 0)
-	d.asteroid_target = 4
-	d._drift_asteroids()
+func test_the_field_does_not_all_move_on_the_same_round() -> void:
+	var d := DuelState.make_default(8, 20)
 	var due := d.asteroid_forecast().size()
-	assert_int(d.world.asteroids().size()).is_equal(4)
-	assert_int(due).is_equal(2)
+	assert_int(due).is_greater(0)
+	assert_int(due).is_less(20)
+
+
+func test_each_rock_moves_once_per_its_own_period() -> void:
+	var rocks := [_rock(_at(2, 8), EAST, 1, 1), _rock(_at(2, 9), EAST, 2, 2), _rock(_at(2, 10), EAST, 3, 3)]
+	var starts := rocks.map(func(r: SandboxState.Body) -> Vector2i: return r.hex)
+	for _i in range(6):
+		_round()
+	# Six rounds: 6 moves for period 1, 3 for period 2, 2 for period 3.
+	assert_vector(rocks[0].hex).is_equal(starts[0] + Vector2i(6, 0))
+	assert_vector(rocks[1].hex).is_equal(starts[1] + Vector2i(3, 0))
+	assert_vector(rocks[2].hex).is_equal(starts[2] + Vector2i(2, 0))
+
+
+func test_entering_rocks_get_a_random_speed_and_starting_point() -> void:
+	var d := DuelState.make_default(2, 0)
+	d.asteroid_target = 30
+	d._drift_asteroids()
+	var periods := {}
+	for rock in d.world.asteroids():
+		periods[rock.period] = true
+		assert_int(rock.timer).is_between(1, rock.period)
+	assert_int(periods.size()).is_greater(1)
+

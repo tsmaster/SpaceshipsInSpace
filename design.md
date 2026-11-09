@@ -66,10 +66,11 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
   - **Battlefield features, in order:** asteroids, then planets (block hexes, can be
     orbited). Debris and dust clouds are interesting but later.
   - **Drifting asteroids (in the prototype, to be tuned by feel):** each rock has
-    its own heading, fixed for its life, and moves one hex every second full round
-    (player, enemy, player, enemy, then the rocks move). Rocks are staggered, so
-    half of them move on any one round, including ones that enter later. The
-    period is a constant (1 would be every round). A faint ghost outline shows
+    its own heading, fixed for its life, and moves one hex every 1, 2 or 3 full
+    rounds (a random speed per rock; a round is player, enemy, player, enemy). Each
+    rock also starts at a random point in its cycle, so they do not all move on the
+    same round; rocks that enter later get a random speed and start too. The
+    maximum period is a constant. A faint ghost outline shows
     where each rock moving this round will be, and a small arrow shows its
     heading (bright if it moves this round, dim if it rests). The display slides the rock into place (logic stays quantized).
     Rocks pass through each other. Rocks do not wrap: one that leaves the map is
