@@ -11,6 +11,8 @@ are open to change. Treat it as a design document, not a spec. Current focus is
 the Section 10 step 1 prototype: two ships, ~6 rooms each, 3 crew per side,
 one weapon type, alternating turns.
 
+Loose tasks and experiments (such as an Android build) are in `TODO.md`.
+
 Reference games and media are recorded in `docs/references.md`; add new ones
 there when the author mentions them.
 
