@@ -49,3 +49,14 @@ func test_line() -> void:
 	var ln := Hex.line(Vector2i.ZERO, Vector2i(3, 0))
 	assert_int(ln.size()).is_equal(4)
 	assert_vector(ln[3]).is_equal(Vector2i(3, 0))
+
+
+func test_facings_run_counterclockwise_from_east() -> void:
+	# Facing 1 is up and to the right on screen (NE); y points down on screen.
+	var p := Hex.to_pixel(Hex.neighbor(Vector2i.ZERO, 1), 1.0)
+	assert_bool(p.x > 0.0 and p.y < 0.0).is_true()
+	assert_int(Hex.turn_left(0)).is_equal(1)
+	assert_int(Hex.turn_right(0)).is_equal(5)
+	for f in range(6):
+		var n := Hex.to_pixel(Hex.neighbor(Vector2i.ZERO, f), 1.0)
+		assert_float(angle_difference(Hex.facing_angle(f), n.angle())).is_equal_approx(0.0, 0.0001)

@@ -70,7 +70,7 @@ func _draw() -> void:
 func _draw_ship(ship: SandboxState.Ship) -> void:
 	var color: Color = TEAM_COLORS[ship.team % TEAM_COLORS.size()]
 	var center := _layout.to_pixel(ship.hex)
-	var angle := ship.facing * PI / 3.0
+	var angle := Hex.facing_angle(ship.facing)
 	var scale := _layout.size * 0.62
 	for line in VectorShapes.place(VectorShapes.HULLS[ship.hull], center, angle, scale):
 		_glow(line, color)

@@ -15,7 +15,7 @@ enum Phase { MOVE, FIRE, OVER }
 signal event_logged(event: Dictionary)
 
 ## Bump when a rules change would make old battle logs replay differently.
-const RULES_VERSION := 3
+const RULES_VERSION := 4
 
 const HAZARDS := [
 	"hull stress (1 damage)",
@@ -249,7 +249,7 @@ func tail_bonus(from: Vector2i, at: Vector2i, facing: int) -> int:
 	if from == at:
 		return 0
 	var to_shooter := Hex.to_pixel(from, 1.0) - Hex.to_pixel(at, 1.0)
-	var off_nose := absf(rad_to_deg(angle_difference(facing * PI / 3.0, to_shooter.angle())))
+	var off_nose := absf(rad_to_deg(angle_difference(Hex.facing_angle(facing), to_shooter.angle())))
 	if off_nose >= 149.9:
 		return TAIL_BONUS_ASTERN
 	if off_nose >= 119.9:

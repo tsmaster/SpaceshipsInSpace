@@ -25,7 +25,9 @@ from UI.
 - Ship combat turns: alternating (not simultaneous planning).
 - **Ship exterior grid: hex, pointy-top, axial coordinates** (`core/hex/hex.gd`),
   following Red Blob Games (<https://www.redblobgames.com/grids/hexagons/>).
-  Facing is 0..5, clockwise on screen from East (E, SE, SW, W, NW, NE). This
+  Facing is 0..5, counterclockwise on screen from East like a polar graph
+  (E, NE, NW, W, SW, SE; facing * 60 degrees; `Hex.facing_angle()` gives the
+  screen angle since y points down). This
   ordering differs from the Red Blob page's neighbor order, which is fine, but
   do not copy its direction-indexed snippets without checking.
 - **Cinematic movement, not Newtonian.** The author's feel is Star Blazers and

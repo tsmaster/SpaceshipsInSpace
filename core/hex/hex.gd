@@ -1,16 +1,19 @@
 class_name Hex
 extends RefCounted
 ## Pointy-top hex math using axial coordinates (q, r), stored in a Vector2i (x=q, y=r).
-## Facing is 0..5, clockwise on screen, starting at East (0=E, 1=SE, 2=SW, 3=W, 4=NW, 5=NE).
+## Facing is 0..5, counterclockwise on screen starting at East, like the angle on a polar
+## graph from trigonometry: facing * 60 degrees (0=E, 1=NE, 2=NW, 3=W, 4=SW, 5=SE).
+## Screen y points down, so the pixel angle of a facing is -facing * 60 degrees; use
+## `facing_angle()` rather than computing it by hand.
 ## Reference: redblobgames.com/grids/hexagons
 
 const DIRECTIONS: Array[Vector2i] = [
 	Vector2i(1, 0),   # 0 E
-	Vector2i(0, 1),   # 1 SE
-	Vector2i(-1, 1),  # 2 SW
+	Vector2i(1, -1),  # 1 NE
+	Vector2i(0, -1),  # 2 NW
 	Vector2i(-1, 0),  # 3 W
-	Vector2i(0, -1),  # 4 NW
-	Vector2i(1, -1),  # 5 NE
+	Vector2i(-1, 1),  # 4 SW
+	Vector2i(0, 1),   # 5 SE
 ]
 
 static func neighbor(h: Vector2i, facing: int) -> Vector2i:
@@ -27,15 +30,27 @@ static func distance(a: Vector2i, b: Vector2i) -> int:
 	var dr := a.y - b.y
 	return (absi(dq) + absi(dr) + absi(dq + dr)) / 2
 
+## Positive steps turn left (counterclockwise on screen), negative turn right.
 static func rotate_facing(facing: int, steps: int) -> int:
 	return posmod(facing + steps, 6)
+
+static func turn_left(facing: int) -> int:
+	return rotate_facing(facing, 1)
+
+static func turn_right(facing: int) -> int:
+	return rotate_facing(facing, -1)
+
+## Screen (pixel) angle in radians of a facing, for Vector2.angle() comparisons
+## and node rotation. Screen y points down, so counterclockwise facings are negative.
+static func facing_angle(facing: int) -> float:
+	return -facing * PI / 3.0
 
 ## Facing (0..5) whose direction best points from `from` toward `to`.
 static func facing_toward(from: Vector2i, to: Vector2i) -> int:
 	var a := to_pixel(from, 1.0)
 	var b := to_pixel(to, 1.0)
-	var ang := (b - a).angle()  # radians, 0 = East, positive = clockwise (y down)
-	return posmod(roundi(ang / (PI / 3.0)), 6)
+	var ang := (b - a).angle()  # radians, 0 = East, positive = clockwise on screen (y down)
+	return posmod(roundi(-ang / (PI / 3.0)), 6)
 
 ## Smallest number of 60-degree turns (0..3) between two facings.
 static func facing_delta(a: int, b: int) -> int:
@@ -69,8 +84,8 @@ static func ring(center: Vector2i, radius: int) -> Array[Vector2i]:
 	if radius == 0:
 		out.append(center)
 		return out
-	var h := center + DIRECTIONS[4] * radius
-	for side in range(6):
+	var h := center + DIRECTIONS[2] * radius  # start at the NW corner
+	for side in [0, 5, 4, 3, 2, 1]:  # then walk E, SE, SW, W, NW, NE
 		for _i in range(radius):
 			out.append(h)
 			h = neighbor(h, side)
