@@ -6,7 +6,7 @@ var foe: SandboxState.Ship
 
 
 func before_test() -> void:
-	duel = DuelState.make_default(7)
+	duel = DuelState.make_default(7, 0)
 	me = duel.world.ships[0]
 	foe = duel.world.ships[1]
 
@@ -99,7 +99,7 @@ func test_stunt_hazards_follow_the_pilot_check() -> void:
 	me.hp = 100
 	var failures := 0
 	for seed_value in range(1, 40):
-		var d := DuelState.make_default(seed_value)
+		var d := DuelState.make_default(seed_value, 0)
 		var s := d.world.ships[0]
 		s.skill = 0
 		s.turn_budget = 0
@@ -219,3 +219,44 @@ func test_tail_bonus_is_smaller_off_to_the_quarter_and_zero_beside() -> void:
 	assert_int(duel.tail_bonus(Vector2i(-1, 2), at, 0)).is_equal(0)  # square abeam
 	assert_int(duel.tail_bonus(Vector2i(0, 3), at, 0)).is_equal(0)  # forward of the beam
 	assert_int(duel.tail_bonus(Vector2i(3, 0), at, 0)).is_equal(0)  # head on
+
+
+func test_asteroids_are_scattered_on_empty_hexes_away_from_ships() -> void:
+	var d := DuelState.make_default(5, 8)
+	var rocks := d.world.bodies.filter(func(b: SandboxState.Body) -> bool: return b.kind == "asteroid")
+	assert_int(rocks.size()).is_equal(8)
+	var seen := {}
+	for r in rocks:
+		assert_bool(d.world.map.contains(r.hex)).is_true()
+		assert_bool(seen.has(r.hex)).is_false()
+		seen[r.hex] = true
+		for b in d.world.bodies:
+			if b.kind != "asteroid":
+				assert_bool(b.hex == r.hex).is_false()
+		for ship in d.world.ships:
+			assert_int(Hex.distance(r.hex, ship.hex)).is_greater(DuelState.ASTEROID_KEEP_CLEAR)
+
+
+func test_the_same_seed_gives_the_same_asteroid_field() -> void:
+	var a := DuelState.make_default(9, 6)
+	var b := DuelState.make_default(9, 6)
+	var c := DuelState.make_default(10, 6)
+	var hexes := func(d: DuelState) -> Array:
+		return d.world.bodies.map(func(x: SandboxState.Body) -> Vector2i: return x.hex)
+	assert_array(hexes.call(a)).is_equal(hexes.call(b))
+	assert_array(hexes.call(a)).is_not_equal(hexes.call(c))
+
+
+func test_asteroids_block_movement_and_the_line_of_fire() -> void:
+	var d := DuelState.make_default(1, 0)
+	var rock := Vector2i(0, 0)
+	d.world.bodies.append(SandboxState.Body.new("asteroid", rock))
+	assert_bool(d.is_blocked(d.world.ships[0], rock)).is_true()
+	assert_bool(d.has_line_of_sight(Vector2i(-2, 0), Vector2i(2, 0))).is_false()
+
+
+func test_asteroids_are_in_the_battle_log() -> void:
+	var d := DuelState.make_default(5, 4)
+	var rocks: Array = d.events[0]["bodies"].filter(func(b: Dictionary) -> bool: return b["kind"] == "asteroid")
+	assert_int(rocks.size()).is_equal(4)
+	assert_int(d.events[0]["asteroid_count"]).is_equal(4)

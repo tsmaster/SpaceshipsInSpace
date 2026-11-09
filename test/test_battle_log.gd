@@ -37,7 +37,7 @@ func test_a_battle_starts_with_its_seed_and_setup() -> void:
 	assert_str(e["type"]).is_equal("battle_start")
 	assert_int(e["seed"]).is_equal(42)
 	assert_int(e["ships"].size()).is_equal(2)
-	assert_int(e["bodies"].size()).is_equal(2)
+	assert_int(e["bodies"].size()).is_equal(8)  # planet, moon, 6 asteroids
 	assert_str(d.events[1]["type"]).is_equal("side_start")
 
 
@@ -70,7 +70,7 @@ func test_a_shot_records_the_dice_and_positions() -> void:
 func test_a_stunt_records_its_check_and_hazards() -> void:
 	var found := false
 	for seed_value in range(1, 40):
-		var d := DuelState.make_default(seed_value)
+		var d := DuelState.make_default(seed_value, 0)
 		var s := d.world.ships[0]
 		s.skill = 0
 		s.turn_budget = 0
@@ -97,7 +97,7 @@ func test_replay_reproduces_a_battle_exactly() -> void:
 
 func test_replay_reproduces_a_battle_with_stunts() -> void:
 	# A move with two turns (the stock Starling's budget is one) is a stunt.
-	var d := DuelState.make_default(11)
+	var d := DuelState.make_default(11, 0)
 	var s := d.world.ships[0]
 	var f2 := Hex.rotate_facing(s.facing, 1)
 	var f3 := Hex.rotate_facing(s.facing, 2)

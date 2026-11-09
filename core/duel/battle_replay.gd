@@ -14,7 +14,7 @@ static func run(events: Array[Dictionary]) -> DuelState:
 			"battle_start":
 				if int(e["rules_version"]) != DuelState.RULES_VERSION:
 					return null
-				d = DuelState.make_default(int(e["seed"]))
+				d = DuelState.make_default(int(e["seed"]), int(e.get("asteroid_count", 6)))
 			"move":
 				if d == null or not d.execute_move(_steps(e), int(e["speed"])):
 					return null

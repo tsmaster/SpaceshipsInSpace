@@ -15,7 +15,7 @@ enum Phase { MOVE, FIRE, OVER }
 signal event_logged(event: Dictionary)
 
 ## Bump when a rules change would make old battle logs replay differently.
-const RULES_VERSION := 2
+const RULES_VERSION := 3
 
 const HAZARDS := [
 	"hull stress (1 damage)",
@@ -52,12 +52,19 @@ var trails := {}
 var _queue: Array[SandboxState.Ship] = []
 
 
-static func make_default(p_seed := 1) -> DuelState:
+## Asteroids (fixed for now) are scattered at least this far from each ship.
+const ASTEROID_KEEP_CLEAR := 3
+
+
+## A new duel. `asteroid_count` fixed asteroids are scattered from the seed
+## (they block movement and the line of fire, like planets).
+static func make_default(p_seed := 1, asteroid_count := 6) -> DuelState:
 	var d := DuelState.new()
 	d.world = SandboxState.make_default()
+	d.world.scatter_asteroids(asteroid_count, GameRng.new(p_seed + 7919), ASTEROID_KEEP_CLEAR)
 	d.seed_value = p_seed
 	d.rng = GameRng.new(p_seed)
-	d._event("battle_start", {"seed": p_seed, "rules_version": RULES_VERSION, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex)}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))})
+	d._event("battle_start", {"seed": p_seed, "rules_version": RULES_VERSION, "asteroid_count": asteroid_count, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex)}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))})
 	d._begin_side(0)
 	d._log("Turn 1. Your move.")
 	return d

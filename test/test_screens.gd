@@ -182,6 +182,7 @@ func test_root_opens_credits_from_the_menu() -> void:
 func test_sandbox_goes_back_on_cancel() -> void:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
 	await parent.replace_child(sandbox)
 	var backed := [0]
 	sandbox.back_requested.connect(func() -> void: backed[0] += 1)
@@ -234,6 +235,7 @@ func test_root_opens_placeholder_then_returns_to_menu() -> void:
 func test_duel_player_turn_flows_to_the_enemy_and_back() -> void:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
 	sandbox.enemy_delay = 0.0
 	await parent.replace_child(sandbox)
 	var me := sandbox.duel.active
@@ -255,6 +257,7 @@ func test_duel_player_turn_flows_to_the_enemy_and_back() -> void:
 func test_duel_refuses_a_hex_that_is_not_next() -> void:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
 	await parent.replace_child(sandbox)
 	assert_bool(sandbox.add_step(sandbox.duel.active.hex + Vector2i(5, 5))).is_false()
 	assert_bool(sandbox.confirm_move()).is_false()
@@ -263,6 +266,7 @@ func test_duel_refuses_a_hex_that_is_not_next() -> void:
 func test_duel_speed_changes_only_before_choosing_hexes() -> void:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
 	await parent.replace_child(sandbox)
 	var start := sandbox.plan_speed
 	sandbox.change_speed(1)
@@ -279,6 +283,7 @@ func test_duel_speed_changes_only_before_choosing_hexes() -> void:
 func test_duel_hud_shows_hit_chances_when_a_target_is_in_range() -> void:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
 	await parent.replace_child(sandbox)
 	var me := sandbox.duel.active
 	var foe := sandbox.sandbox.ships[1]
@@ -295,6 +300,7 @@ func test_duel_hud_shows_hit_chances_when_a_target_is_in_range() -> void:
 func test_duel_hud_explains_knocked_out_guns() -> void:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
 	await parent.replace_child(sandbox)
 	var me := sandbox.duel.active
 	for i in sandbox.plan_speed:

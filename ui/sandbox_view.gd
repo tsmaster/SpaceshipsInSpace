@@ -7,6 +7,7 @@ extends Control
 const GRID_BLUE := Color(0.25, 0.45, 1.0, 0.9)
 const PLANET_TEAL := Color(0.1, 0.9, 0.75)
 const MOON_GRAY := Color(0.72, 0.72, 0.75)
+const ASTEROID_TAN := Color(0.85, 0.65, 0.35)
 const TEAM_COLORS := [Color(0.3, 1.0, 0.35), Color(1.0, 0.4, 0.25)]
 ## Space kept free around the map: the heading above, a little on the sides.
 const MARGIN := Rect2(16, 96, -32, -208)
@@ -57,6 +58,8 @@ func _draw() -> void:
 		var center := _layout.to_pixel(body.hex)
 		if body.kind == "planet":
 			_draw_planet(center, _layout.size * 0.78)
+		elif body.kind == "asteroid":
+			_draw_asteroid(center, _layout.size * 0.55, body.hex)
 		else:
 			_draw_moon(center, _layout.size * 0.5)
 	for ship in state.ships:
@@ -104,6 +107,20 @@ func _draw_planet(center: Vector2, radius: float) -> void:
 		for p: Vector2 in land:
 			pts.append(center + p * radius)
 		_glow(pts, PLANET_TEAL.lightened(0.35))
+
+
+## A lumpy outline, like the arcade rocks. The shape comes from the hex, so it
+## is the same every frame (display only; no game rules depend on it).
+func _draw_asteroid(center: Vector2, radius: float, seed_hex: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_hex.x * 73856093 ^ seed_hex.y * 19349663
+	var points := PackedVector2Array()
+	var count := rng.randi_range(8, 11)
+	var spin := rng.randf() * TAU
+	for i in count:
+		var angle := spin + TAU * i / count
+		points.append(center + Vector2.from_angle(angle) * radius * rng.randf_range(0.65, 1.1))
+	_glow(_closed(points), ASTEROID_TAN)
 
 
 func _draw_moon(center: Vector2, radius: float) -> void:

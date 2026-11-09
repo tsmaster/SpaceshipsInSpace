@@ -72,6 +72,23 @@ static func make_default() -> SandboxState:
 	return s
 
 
+## Scatter `count` asteroids over empty hexes, keeping `keep_clear` hexes free
+## around every ship. Uses the given RNG, so a seed gives the same field.
+func scatter_asteroids(count: int, rng: GameRng, keep_clear: int) -> void:
+	var candidates: Array[Vector2i] = []
+	for h in map.cells():
+		var ok := not is_occupied(h)
+		for ship in ships:
+			if Hex.distance(h, ship.hex) <= keep_clear:
+				ok = false
+		if ok:
+			candidates.append(h)
+	for i in mini(count, candidates.size()):
+		var pick := rng.randi_range(0, candidates.size() - 1)
+		bodies.append(Body.new("asteroid", candidates[pick]))
+		candidates.remove_at(pick)
+
+
 ## Ship stats by ship name, from the data file (empty if it cannot be read).
 static func load_ship_stats() -> Dictionary:
 	var text := FileAccess.get_file_as_string("res://data/ships/duel_ships.json")

@@ -15,6 +15,9 @@ const TARGET := Color(1.0, 0.3, 0.25)
 ## Where battle logs are written (see BattleLogFile); empty turns logging off.
 var log_directory := "user://battle_logs"
 
+## How many fixed asteroids to scatter (tests set 0 for open space).
+var asteroid_count := 6
+
 ## Pause between the computer's move and its shot, so you can follow it.
 var enemy_delay := 0.7
 
@@ -71,7 +74,7 @@ func build() -> void:
 
 func _start_duel() -> void:
 	_close_battle_log("restarted")
-	duel = DuelState.make_default(randi())
+	duel = DuelState.make_default(randi(), asteroid_count)
 	_open_battle_log()
 	sandbox = duel.world
 	view.state = sandbox
