@@ -20,7 +20,7 @@ signal event_logged(event: Dictionary)
 signal drifted(moves: Array)
 
 ## Bump when a rules change would make old battle logs replay differently.
-const RULES_VERSION := 7
+const RULES_VERSION := 8
 
 const HAZARDS := [
 	"hull stress (1 damage)",
@@ -57,8 +57,13 @@ var trails := {}
 var _queue: Array[SandboxState.Ship] = []
 
 ## Rocks that leave the map are gone; new ones enter from its edges to keep this
-## many in play. They come from their own RNG, so the dice are not disturbed.
+## many in play (counting those on their way). They come from their own RNG, so
+## the dice are not disturbed.
 var asteroid_target := 0
+## Rocks already chosen to enter at the end of this round, each at its edge hex
+## (not yet in `world.bodies`). Chosen a round ahead so the display can show a
+## ghost where they will appear.
+var incoming: Array[SandboxState.Body] = []
 var _drift_rng: GameRng
 var _next_rock_id := 0
 
@@ -334,14 +339,17 @@ func _check_winner() -> void:
 
 
 ## The rocks that will move at the end of this round, as {body, from, to,
-## leaves}: `to` is the hex they enter (off the map if `leaves`). This is exact:
-## where a rock goes depends only on its own heading.
+## leaves, entering}: `to` is the hex they enter (off the map if `leaves`).
+## Rocks about to enter from an edge are included (`entering`, with `to` their
+## edge hex). This is exact: where a rock goes depends only on its own heading.
 func asteroid_forecast() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for b in world.asteroids():
 		if b.heading >= 0 and b.timer <= 1:
 			var to := Hex.neighbor(b.hex, b.heading)
-			out.append({"body": b, "from": b.hex, "to": to, "leaves": not world.map.contains(to)})
+			out.append({"body": b, "from": b.hex, "to": to, "leaves": not world.map.contains(to), "entering": false})
+	for b in incoming:
+		out.append({"body": b, "from": b.hex - Hex.DIRECTIONS[b.heading], "to": b.hex, "leaves": false, "entering": true})
 	return out
 
 
@@ -349,8 +357,10 @@ func asteroid_forecast() -> Array[Dictionary]:
 ## heading. Rocks pass through each other. A rock leaving the map is out of play;
 ## one entering a planet or moon crashes; one entering a ship hits it for
 ## ASTEROID_DAMAGE and shoves it one hex further along (if something is in the
-## way, the ship holds its place and the rock shatters). Then new rocks enter
-## from the edges to make up the numbers.
+## way, the ship holds its place and the rock shatters). Then the rocks that were
+## already on their way enter from the edges (hitting a ship there like any
+## other rock), and replacements for the rocks lost are chosen to enter at the
+## end of the next round.
 func _drift_asteroids() -> void:
 	var moves: Array = []
 	var records: Array = []
@@ -380,13 +390,12 @@ func _drift_asteroids() -> void:
 		records.append(rec)
 		if phase == Phase.OVER:
 			break
-	var entered: Array = []
-	while phase != Phase.OVER and world.asteroids().size() < asteroid_target:
-		var rock := _spawn_asteroid(moves)
-		if rock == null:
+	var entered := _admit_incoming(moves)
+	while phase != Phase.OVER and world.asteroids().size() + incoming.size() < asteroid_target:
+		if _schedule_asteroid() == null:
 			break
-		entered.append({"id": rock.id, "hex": _h(rock.hex), "heading": rock.heading})
-	_event("asteroid_drift", {"moves": records, "entered": entered})
+	var on_the_way := incoming.map(func(r: SandboxState.Body) -> Dictionary: return {"id": r.id, "hex": _h(r.hex), "heading": r.heading, "period": r.period, "timer": r.timer})
+	_event("asteroid_drift", {"moves": records, "entered": entered, "incoming": on_the_way})
 	drifted.emit(moves)
 
 
@@ -430,15 +439,39 @@ func _push_blocked(h: Vector2i) -> bool:
 	return false
 
 
-## A new rock at a random edge hex, heading inward. It slides in from just off
-## the map. Returns null if no edge hex is free.
-func _spawn_asteroid(moves: Array) -> SandboxState.Body:
+## The rocks chosen last round arrive now, sliding in from just off the map.
+## One arriving where a ship is hits it, like any other rock.
+func _admit_incoming(moves: Array) -> Array:
+	var entered: Array = []
+	var arriving := incoming
+	incoming = []
+	for rock in arriving:
+		moves.append({"thing": rock, "from": rock.hex - Hex.DIRECTIONS[rock.heading], "to": rock.hex})
+		var rec := {"id": rock.id, "hex": _h(rock.hex), "heading": rock.heading}
+		if _solid_body_at(rock.hex) != null:
+			rec["result"] = "crashed"
+		else:
+			world.bodies.append(rock)
+			var ship := world.ship_at(rock.hex)
+			if ship != null:
+				_rock_hits_ship(rock, ship, rock.hex, rec, moves)
+			else:
+				rec["result"] = "entered"
+		entered.append(rec)
+		if phase == Phase.OVER:
+			break
+	return entered
+
+
+## Choose a new rock at a random free edge hex, heading inward, to enter at the
+## end of the next round. Returns null if no edge hex is free.
+func _schedule_asteroid() -> SandboxState.Body:
 	for _attempt in range(12):
 		var heading := _drift_rng.randi_range(0, 5)
 		var dir := Hex.DIRECTIONS[heading]
 		var entries: Array[Vector2i] = []
 		for c in world.map.cells():
-			if not world.map.contains(c - dir) and not world.is_occupied(c):
+			if not world.map.contains(c - dir) and not world.is_occupied(c) and not incoming.any(func(r: SandboxState.Body) -> bool: return r.hex == c):
 				entries.append(c)
 		if entries.is_empty():
 			continue
@@ -448,8 +481,7 @@ func _spawn_asteroid(moves: Array) -> SandboxState.Body:
 		rock.heading = heading
 		rock.period = _drift_rng.randi_range(1, ASTEROID_MAX_PERIOD)
 		rock.timer = _drift_rng.randi_range(1, rock.period)
-		world.bodies.append(rock)
-		moves.append({"thing": rock, "from": rock.hex - dir, "to": rock.hex})
+		incoming.append(rock)
 		return rock
 	return null
 

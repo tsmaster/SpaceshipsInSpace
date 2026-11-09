@@ -74,8 +74,9 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     where each rock moving this round will be, and a small arrow shows its
     heading (bright if it moves this round, dim if it rests). The display slides the rock into place (logic stays quantized).
     Rocks pass through each other. Rocks do not wrap: one that leaves the map is
-    out of play, and a new one enters from a random edge, heading inward, to keep
-    the count up. A rock that drifts into a planet or moon crashes. A rock that
+    out of play, and a replacement is chosen to enter from a random edge, heading
+    inward, to keep the count up. It is chosen a round ahead, so its ghost shows
+    at the edge hex for a full round before it arrives. A rock that drifts into a planet or moon crashes. A rock that
     drifts into a ship hits it for 2 damage and shoves it one hex along the rock's
     heading; if that hex is blocked, the ship stays and the rock shatters. The
     consequences are to be revisited. Constants are in `core/duel/duel_state.gd`.

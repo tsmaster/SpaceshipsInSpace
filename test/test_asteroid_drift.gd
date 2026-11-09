@@ -79,6 +79,10 @@ func test_new_rocks_enter_from_an_edge_to_keep_the_count_up() -> void:
 	var rock := _rock(_at(16, 1))
 	duel.asteroid_target = 1
 	_round()
+	# The replacement is chosen now and arrives a round later.
+	assert_int(duel.world.asteroids().size()).is_equal(0)
+	assert_int(duel.incoming.size()).is_equal(1)
+	_round()
 	var rocks := duel.world.asteroids()
 	assert_int(rocks.size()).is_equal(1)
 	var fresh := rocks[0]
@@ -97,7 +101,7 @@ func test_the_rock_count_holds_through_a_long_battle() -> void:
 			d.hold_position()
 			d.skip_fire()
 		if d.phase != DuelState.Phase.OVER:
-			assert_int(d.world.asteroids().size()).is_equal(6)
+			assert_int(d.world.asteroids().size() + d.incoming.size()).is_equal(6)
 
 
 func test_rocks_pass_through_each_other() -> void:
@@ -227,10 +231,38 @@ func test_each_rock_moves_once_per_its_own_period() -> void:
 func test_entering_rocks_get_a_random_speed_and_starting_point() -> void:
 	var d := DuelState.make_default(2, 0)
 	d.asteroid_target = 30
-	d._drift_asteroids()
+	d._drift_asteroids()  # chooses them
+	d._drift_asteroids()  # they arrive
 	var periods := {}
 	for rock in d.world.asteroids():
 		periods[rock.period] = true
 		assert_int(rock.timer).is_between(1, rock.period)
 	assert_int(periods.size()).is_greater(1)
 
+
+func test_an_incoming_rock_is_forecast_a_round_before_it_arrives() -> void:
+	_rock(_at(16, 1))
+	duel.asteroid_target = 1
+	_round()
+	assert_int(duel.incoming.size()).is_equal(1)
+	var coming := duel.incoming[0]
+	var seen := duel.asteroid_forecast().filter(func(f: Dictionary) -> bool: return f["entering"])
+	assert_int(seen.size()).is_equal(1)
+	assert_vector(seen[0]["to"]).is_equal(coming.hex)
+	assert_bool(duel.world.bodies.has(coming)).is_false()  # not on the map yet
+	_round()
+	assert_bool(duel.world.bodies.has(coming)).is_true()
+	assert_vector(coming.hex).is_equal(seen[0]["to"])
+	assert_int(duel.incoming.size()).is_equal(0)
+
+
+func test_an_incoming_rock_hits_a_ship_in_its_entry_hex() -> void:
+	var rock := SandboxState.Body.new("asteroid", me.hex)
+	rock.id = 900
+	rock.heading = EAST
+	duel.incoming.append(rock)
+	var hp := me.hp
+	_round()
+	assert_int(me.hp).is_equal(hp - DuelState.ASTEROID_DAMAGE)
+	assert_bool(duel.world.bodies.has(rock)).is_true()
+	assert_vector(me.hex).is_not_equal(rock.hex)
