@@ -4,7 +4,8 @@ extends RefCounted
 ## `size` is the center-to-corner distance. Pure math, no nodes.
 
 var size: float
-var origin: Vector2  ## pixel center of axial hex (0, 0), which is column 0, row 0
+## Pixel center of axial hex (0, 0), which is column 0, row 0.
+var origin: Vector2
 
 
 func _init(p_size: float = 32.0, p_origin: Vector2 = Vector2.ZERO) -> void:
@@ -20,7 +21,9 @@ static func fit(map: HexMap, rect: Rect2) -> HexLayout:
 	var width := root3 * (map.cols + 0.5)
 	var height := 1.5 * (map.rows - 1) + 2.0
 	var s := minf(rect.size.x / width, rect.size.y / height)
-	var top_left := rect.position + (rect.size - Vector2(width, height) * s) / 2.0
+	var top_left := (
+		rect.position + (rect.size - Vector2(width, height) * s) / 2.0
+	)
 	return HexLayout.new(s, top_left + Vector2(root3 / 2.0, 1.0) * s)
 
 

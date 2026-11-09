@@ -23,7 +23,7 @@ from UI.
 
 - Language: GDScript (not C#).
 - Ship combat turns: alternating (not simultaneous planning).
-- **Ship exterior grid: hex, pointy-top, axial coordinates** (`core/hex/hex.gd`),
+- **Ship exterior grid: hex, pointy-top, axial coordinates** (`addons/bdg_hex/hex.gd`),
   following Red Blob Games (<https://www.redblobgames.com/grids/hexagons/>).
   Facing is 0..5, counterclockwise on screen from East like a polar graph
   (E, NE, NW, W, SW, SE; facing * 60 degrees; `Hex.facing_angle()` gives the
@@ -70,7 +70,7 @@ in this style. `SandboxView._glow()` and `VectorShapes` are the starting points.
 ## Layout
 
 ```
-core/       pure logic (hex/: Hex math, HexMap, HexLayout; grid/: ship interiors;
+core/       pure logic (grid/: ship interiors;
             sandbox/: SandboxState; duel/: DuelState rules, battle logs; rng.gd)
 contexts/   Context subclasses: GameRoot, and one per screen/game layer
 assets/     fonts etc.; each folder has a README with credits and licenses
@@ -78,12 +78,12 @@ data/       JSON game data (ships/ ...)
 scenes/     main.tscn (just a Node running GameRoot)
 test/       gdUnit4 suites
 ui/         drawing: SandboxView (vector-style map), VectorShapes (ship line art)
-addons/     bdg_context, bdg_retro_menu, gdUnit4 (copied from ../MeatEngine)
+addons/     bdg_context, bdg_retro_menu, bdg_hex (Hex, HexMap, HexLayout), gdUnit4 (copied from ../MeatEngine)
 ```
 
 ## Addons
 
-`addons/bdg_context`, `bdg_retro_menu` and `gdUnit4` are **copies** from the
+`addons/bdg_context`, `bdg_retro_menu`, `bdg_hex` and `gdUnit4` are **copies** from the
 author's `../MeatEngine` repo (the same addons CWG2026 uses). Do not edit them
 here; fix them upstream in MeatEngine, then run `./sync_addons.sh` (rsync
 `--delete`, compares by checksum; `--check` is a dry run) and commit. Read

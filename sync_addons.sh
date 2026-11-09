@@ -1,6 +1,6 @@
 #! /usr/bin/env bash
 # Copies the shared addons from the MeatEngine repo into addons/:
-#   bdg_retro_menu, bdg_context, gdUnit4
+#   bdg_retro_menu, bdg_context, bdg_hex, gdUnit4
 # Edit those addons in MeatEngine, not here, then re-run this script and commit.
 #
 # Usage: ./sync_addons.sh [--check] [path-to-MeatEngine]
@@ -38,7 +38,7 @@ if [ "$check" = 1 ]; then
 	echo "Dry run: nothing will be changed."
 fi
 
-for name in bdg_retro_menu bdg_context gdUnit4; do
+for name in bdg_retro_menu bdg_context bdg_hex gdUnit4; do
 	mkdir -p "$root/addons/$name"
 	echo "== $name"
 	rsync "${flags[@]}" "$src/addons/$name/" "$root/addons/$name/"

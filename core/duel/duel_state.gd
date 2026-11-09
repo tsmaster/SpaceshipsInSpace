@@ -212,12 +212,7 @@ func _resolve_stunt(ship: SandboxState.Ship, info: Dictionary) -> void:
 
 ## True if nothing (no planet or moon) sits on the line between the two hexes.
 func has_line_of_sight(a: Vector2i, b: Vector2i) -> bool:
-	var cells := Hex.line(a, b)
-	for i in range(1, cells.size() - 1):
-		for body in world.bodies:
-			if body.hex == cells[i]:
-				return false
-	return true
+	return Hex.line_clear(a, b, func(h: Vector2i) -> bool: return world.bodies.any(func(body: SandboxState.Body) -> bool: return body.hex == h))
 
 
 ## Living enemy ships this ship could shoot right now.
@@ -248,8 +243,7 @@ func hit_need(ship: SandboxState.Ship, target: SandboxState.Ship) -> int:
 func tail_bonus(from: Vector2i, at: Vector2i, facing: int) -> int:
 	if from == at:
 		return 0
-	var to_shooter := Hex.to_pixel(from, 1.0) - Hex.to_pixel(at, 1.0)
-	var off_nose := absf(rad_to_deg(angle_difference(Hex.facing_angle(facing), to_shooter.angle())))
+	var off_nose := Hex.angle_off_facing(at, facing, from)
 	if off_nose >= 149.9:
 		return TAIL_BONUS_ASTERN
 	if off_nose >= 119.9:
