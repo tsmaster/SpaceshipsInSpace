@@ -23,6 +23,11 @@ const CHECK_PER_EXTRA_TURN := 2
 ## One hazard per this many points of shortfall (rounded up).
 const SHORTFALL_PER_HAZARD := 3
 
+## Shot bonus (reduces the d10 roll needed) for firing from behind the target:
+## directly astern, and one wedge to either side of that. Tailing, design.md 3.1.
+const TAIL_BONUS_ASTERN := 2
+const TAIL_BONUS_QUARTER := 1
+
 var world: SandboxState
 var rng: GameRng
 var side := 0
@@ -198,11 +203,24 @@ func can_see(ship: SandboxState.Ship, target: SandboxState.Ship) -> bool:
 
 ## The d10 roll needed to hit: closer and more skilled is easier.
 func hit_need(ship: SandboxState.Ship, target: SandboxState.Ship) -> int:
-	return clampi(4 + Hex.distance(ship.hex, target.hex) - ship.skill, 2, 10)
+	var need := 4 + Hex.distance(ship.hex, target.hex) - ship.skill
+	return clampi(need - tail_bonus(ship.hex, target.hex, target.facing), 2, 10)
 
 
-func hit_chance(ship: SandboxState.Ship, target: SandboxState.Ship) -> float:
-	return (11 - hit_need(ship, target)) / 10.0
+## Bonus for a shooter at `from` against a target at `at` facing `facing`.
+## Measured by the true angle off the target's nose: within 30 degrees of
+## straight astern is the full bonus, 30 to 60 degrees off astern the smaller
+## one, and anything forward of that (including abeam) none.
+func tail_bonus(from: Vector2i, at: Vector2i, facing: int) -> int:
+	if from == at:
+		return 0
+	var to_shooter := Hex.to_pixel(from, 1.0) - Hex.to_pixel(at, 1.0)
+	var off_nose := absf(rad_to_deg(angle_difference(facing * PI / 3.0, to_shooter.angle())))
+	if off_nose >= 149.9:
+		return TAIL_BONUS_ASTERN
+	if off_nose >= 119.9:
+		return TAIL_BONUS_QUARTER
+	return 0
 
 
 ## Fire the active ship's gun at a target. Returns false if not allowed.
@@ -210,10 +228,12 @@ func fire(target: SandboxState.Ship) -> bool:
 	if phase != Phase.FIRE or not (target in targets_for(active)):
 		return false
 	var need := hit_need(active, target)
+	var tail := tail_bonus(active.hex, target.hex, target.facing)
 	var roll := rng.randi_range(1, 10)
 	if roll >= need:
-		_log("%s fires at %s: rolled %d (needed %d): hit for %d." % [active.name, target.name, roll, need, active.gun_damage])
+		_log("%s fires at %s: rolled %d (needed %d)%s: hit for %d." % [active.name, target.name, roll, need, " from behind" if tail == TAIL_BONUS_ASTERN else (" from the quarter" if tail > 0 else ""), active.gun_damage])
 		_damage(target, active.gun_damage)
+		_log("  %s hull %d/%d." % [target.name, target.hp, target.max_hp])
 	else:
 		_log("%s fires at %s: rolled %d (needed %d): miss." % [active.name, target.name, roll, need])
 	_finish_active()
@@ -306,6 +326,9 @@ func ai_plan(ship: SandboxState.Ship) -> Dictionary:
 				var d := Hex.distance(last["hex"], foe.hex)
 				score -= absf(d - 3) * 2.0
 				score -= Hex.facing_delta(last["facing"], Hex.facing_toward(last["hex"], foe.hex)) * 0.5
+				# Get behind the enemy, and stay out of its tail arc.
+				score += tail_bonus(last["hex"], foe.hex, foe.facing) * 1.5
+				score -= tail_bonus(foe.hex, last["hex"], last["facing"]) * 1.5
 			if score > best_score:
 				best_score = score
 				best = {"speed": speed, "steps": steps}

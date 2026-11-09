@@ -66,6 +66,10 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     the planet and getting onto the enemy's tail to shoot from its "six". Position
     behind a ship felt rewarding even though firing has no arcs yet, so a rear-arc
     bonus (tailing, Q6) is the natural next thing to try.
+  - **Tail bonus (in the prototype, to be tuned by feel):** a shot from directly
+    behind the target needs 2 less on the d10, and from the quarter either side of
+    that, 1 less. The computer pilot tries to get behind you and stay out of your
+    tail arc. Constants are in `core/duel/duel_state.gd`.
   - **Open:** dice randomness (Q4), damage and crew link (Q9), capital ships (Q11),
     game ranking (Q13), crew stats (Q14).
   - **To reconcile when building it:** a flat budget is a hard cap, while the hazard

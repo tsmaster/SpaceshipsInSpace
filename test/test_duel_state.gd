@@ -199,3 +199,23 @@ func test_two_computer_pilots_finish_a_battle() -> void:
 			d.ai_fire()
 			guard += 1
 		assert_int(d.phase).is_equal(DuelState.Phase.OVER)
+
+
+func test_shooting_from_behind_is_easier() -> void:
+	foe.hex = me.hex + Vector2i(0, 4)
+	foe.facing = 0
+	# Straight behind a ship facing east is due west of it.
+	me.hex = foe.hex + Vector2i(-3, 0)
+	var astern := duel.hit_need(me, foe)
+	me.hex = foe.hex + Vector2i(3, 0)  # in front of it
+	var ahead := duel.hit_need(me, foe)
+	assert_int(ahead - astern).is_equal(DuelState.TAIL_BONUS_ASTERN)
+
+
+func test_tail_bonus_is_smaller_off_to_the_quarter_and_zero_beside() -> void:
+	var at := Vector2i(0, 0)
+	assert_int(duel.tail_bonus(Vector2i(-3, 0), at, 0)).is_equal(DuelState.TAIL_BONUS_ASTERN)
+	assert_int(duel.tail_bonus(Vector2i(-3, 3), at, 0)).is_equal(DuelState.TAIL_BONUS_QUARTER)
+	assert_int(duel.tail_bonus(Vector2i(-1, 2), at, 0)).is_equal(0)  # square abeam
+	assert_int(duel.tail_bonus(Vector2i(0, 3), at, 0)).is_equal(0)  # forward of the beam
+	assert_int(duel.tail_bonus(Vector2i(3, 0), at, 0)).is_equal(0)  # head on
