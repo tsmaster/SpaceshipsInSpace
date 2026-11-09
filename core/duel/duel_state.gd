@@ -159,10 +159,14 @@ func execute_move(steps: Array, speed: int) -> bool:
 	for st in steps:
 		trail.append(st["hex"])
 	trails[ship] = trail
-	ship.hex = steps[steps.size() - 1]["hex"]
-	ship.facing = steps[steps.size() - 1]["facing"]
+	if not steps.is_empty():  # speed 0: the ship holds its hex and facing
+		ship.hex = steps[steps.size() - 1]["hex"]
+		ship.facing = steps[steps.size() - 1]["facing"]
 	ship.throttle = speed
-	_log("%s moves %d, %d turn(s)." % [ship.name, speed, info["turns"]])
+	if speed == 0:
+		_log("%s holds position at speed 0." % ship.name)
+	else:
+		_log("%s moves %d, %d turn(s)." % [ship.name, speed, info["turns"]])
 	var path := []
 	for st in steps:
 		path.append([st["hex"].x, st["hex"].y, st["facing"]])
@@ -381,17 +385,20 @@ func abandon(reason: String) -> void:
 # -- The computer opponent --------------------------------------------------
 
 
-## Best safe move for the active ship: {speed, steps}; steps is empty if boxed in.
+## Best safe move for the active ship: {speed, steps}. Speed 0 (no steps) holds
+## position; speed -1 means no legal move at all (boxed in).
 ## It closes to about 3 hexes from the nearest enemy and prefers to face it.
 func ai_plan(ship: SandboxState.Ship) -> Dictionary:
 	var foe := _nearest_enemy(ship)
-	var best := {"speed": ship.throttle, "steps": []}
+	var best := {"speed": -1, "steps": []}  # speed -1: no legal move at all
 	var best_score := -INF
 	for speed in throttle_options(ship):
 		for steps in _paths(ship, ship.hex, ship.facing, speed, []):
 			if count_turns(steps) > ship.turn_budget:
 				continue
-			var last: Dictionary = steps[steps.size() - 1]
+			var last: Dictionary = {"hex": ship.hex, "facing": ship.facing}
+			if not steps.is_empty():
+				last = steps[steps.size() - 1]
 			var score := 0.0
 			if foe != null:
 				var d := Hex.distance(last["hex"], foe.hex)
@@ -427,7 +434,7 @@ func _nearest_enemy(ship: SandboxState.Ship) -> SandboxState.Ship:
 ## Moves the active (computer) ship. Fire is separate so the screen can pause.
 func ai_move() -> void:
 	var plan := ai_plan(active)
-	if plan["steps"].is_empty() or not execute_move(plan["steps"], plan["speed"]):
+	if plan["speed"] < 0 or not execute_move(plan["steps"], plan["speed"]):
 		hold_position()
 
 

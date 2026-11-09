@@ -51,6 +51,8 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
   - **Speed:** a throttle that changes a little each turn (Star Warriors style).
     Speed is a setting the player chooses within a small step of last turn's, not
     momentum; the ship still goes exactly where its orders say.
+    A ship can drop to speed 0 (holding its hex and facing; it cannot turn in
+    place), which the hold-and-scan missions need. Speed then rises 1 per turn.
   - **Pushing limits:** crew skill decides how far a ship can exceed its normal
     limits, with a hazard table for the shortfall (Star Warriors style).
   - **Turn structure:** alternate whole sides (XCOM style).

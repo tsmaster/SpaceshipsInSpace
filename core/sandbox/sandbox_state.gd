@@ -12,7 +12,7 @@ class Ship:
 	var facing: int  ## 0..5, see Hex.DIRECTIONS
 	# Combat stats (data/ships/duel_ships.json; see DuelState for the rules).
 	var max_speed := 3  ## top of the throttle, in hexes per move
-	var min_speed := 1
+	var min_speed := 0  ## 0 lets the ship hold its position
 	var throttle := 2  ## hexes moved last turn; the next speed is within 1 of it
 	var turn_budget := 1  ## facing changes per move that are safe
 	var skill := 2  ## pilot and gunner skill

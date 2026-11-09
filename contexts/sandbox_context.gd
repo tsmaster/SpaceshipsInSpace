@@ -316,7 +316,7 @@ func _hud_text(player: SandboxState.Ship) -> String:
 			return status + "No target in range. Enter: end turn"
 		return status + "Click to fire (" + ", ".join(parts) + ").  Enter: hold fire"
 	var info := duel.stunt_info(duel.active, plan_steps)
-	var text := status + "Speed %d (Up/Down, %d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
+	var text := status + "Speed %d%s (Up/Down, %d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position" if plan_speed == 0 else "", duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
 	if info["extra"] > 0:
 		text += "\nSTUNT: pilot check d10+%d vs %d, %d%% chance of trouble" % [duel.active.skill, info["difficulty"], roundi(info["fail_chance"] * 100.0)]
 	elif plan_steps.size() == plan_speed:

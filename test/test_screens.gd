@@ -310,3 +310,22 @@ func test_duel_hud_explains_knocked_out_guns() -> void:
 	me.jammed = true
 	sandbox.confirm_move()
 	assert_str(sandbox._hud.text).contains("Guns knocked out")
+
+
+func test_duel_player_can_hold_position_at_speed_zero() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
+	await parent.replace_child(sandbox)
+	var me := sandbox.duel.active
+	var start := me.hex
+	for i in 5:
+		sandbox.change_speed(-1)
+	assert_int(sandbox.plan_speed).is_equal(me.throttle - 1)  # one step at a time
+	me.throttle = 1
+	sandbox._begin_plan()
+	sandbox.change_speed(-1)
+	assert_int(sandbox.plan_speed).is_equal(0)
+	assert_bool(sandbox.confirm_move()).is_true()
+	assert_object(me.hex).is_equal(start)
+	assert_int(me.throttle).is_equal(0)

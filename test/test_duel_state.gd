@@ -31,7 +31,7 @@ func test_throttle_moves_one_step_and_respects_limits() -> void:
 	assert_array(duel.throttle_options(me)).is_equal([2, 3])
 	me.throttle = 1
 	me.strain = 0
-	assert_array(duel.throttle_options(me)).is_equal([1, 2])
+	assert_array(duel.throttle_options(me)).is_equal([0, 1, 2])
 
 
 func test_a_ship_can_go_straight_or_turn_one_side() -> void:
@@ -260,3 +260,40 @@ func test_asteroids_are_in_the_battle_log() -> void:
 	var rocks: Array = d.events[0]["bodies"].filter(func(b: Dictionary) -> bool: return b["kind"] == "asteroid")
 	assert_int(rocks.size()).is_equal(4)
 	assert_int(d.events[0]["asteroid_count"]).is_equal(4)
+
+
+func test_a_ship_can_drop_to_speed_zero_and_hold_position() -> void:
+	me.throttle = 1
+	assert_array(duel.throttle_options(me)).contains(0)
+	var start := me.hex
+	var facing := me.facing
+	assert_bool(duel.execute_move([], 0)).is_true()
+	assert_object(me.hex).is_equal(start)
+	assert_int(me.facing).is_equal(facing)
+	assert_int(me.throttle).is_equal(0)
+	assert_int(duel.phase).is_equal(DuelState.Phase.FIRE)
+
+
+func test_from_speed_zero_the_next_speed_is_zero_or_one() -> void:
+	me.throttle = 0
+	assert_array(duel.throttle_options(me)).is_equal([0, 1])
+
+
+func test_speed_zero_needs_no_steps_and_a_step_is_not_allowed() -> void:
+	me.throttle = 1
+	assert_bool(duel.is_valid_move(me, [], 0)).is_true()
+	assert_bool(duel.is_valid_move(me, _straight(me, 1), 0)).is_false()
+	assert_bool(duel.is_valid_move(me, [], 1)).is_false()
+
+
+func test_the_computer_sometimes_holds_position() -> void:
+	var holds := 0
+	for seed_value in range(1, 41):
+		var d := DuelState.make_default(seed_value)
+		var guard := 0
+		while d.phase != DuelState.Phase.OVER and guard < 200:
+			d.ai_move()
+			d.ai_fire()
+			guard += 1
+		holds += d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "move" and e["speed"] == 0).size()
+	assert_int(holds).is_greater(0)
