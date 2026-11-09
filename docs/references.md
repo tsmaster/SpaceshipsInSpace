@@ -275,8 +275,35 @@ hits, morale, the Warship Display Form (WDF) sheets, and the ship data.
     optional orbiting fits the planet and moon in our sandbox. Damaging a
     ship's steering and drive separately gives a reason for the crew to repair
     those systems.
-  - **Not yet read:** the Expansion Rules (68 pages), Mission Brief and a zip of
-    printables, also in `reference_materials/`.
+  - **Larger ships** (Basic Rules ship list and the Advanced Game, plus the hull
+    chart in the Expansion Rules; read 2026-11-08, paraphrased). Every ship is
+    one hex, whatever its size, and any number of ships may share a hex. Size
+    shows up only in the numbers:
+    - **Hull points grow a lot:** fighter 8, assault scout 15, frigate 40,
+      destroyer 50, assault carrier 75, heavy cruiser 80, battleship 120.
+    - **Speed and turning shrink:** fighter ADF 5 / MR 5, scout 5 / 4, frigate
+      3 / 3, destroyer 3 / 2, carrier 2 / 1, heavy cruiser 1 / 1, battleship
+      2 / 2. The Expansion's hull chart (hull sizes 1 to 20) caps the best
+      ADF/MR by size: 5 for size 1, 4 for sizes 2 to 4, 3 for sizes 5 to 14, 2
+      for sizes 15 to 20. MR may not exceed ADF by more than 1, neither goes
+      below 1, and each weapon system added to a ship costs it ADF or MR.
+    - **Firepower is many weapons:** big ships carry several batteries (turret
+      weapons that fire in any direction), a forward-firing cannon (a three-hex
+      forward fan with a head-on bonus), limited torpedoes, and many defensive
+      interceptor missiles and masking screens.
+    - **Small ships get a trick:** fighters and scouts may declare evasive
+      maneuvers against torpedoes (MR x 5% off the chance to hit), then must
+      keep turning on their next move. Fighters are carried (docking needs
+      speed 0 in the carrier's hex; a docked fighter cannot be attacked).
+    - **Advanced Game damage table:** damage is spread over weapons, engines
+      and other systems, so a big ship can be crippled and removed from the
+      fight without being destroyed. Seeker missiles attack the largest ship in
+      the hex.
+    - **Possible use for us:** this is our decision Q11 option A (same rules,
+      bigger numbers, 1 hex) and it works in a published game. Ship class is
+      then just data: turn budget, top speed, hull, weapons.
+  - **Not yet read in full:** the rest of the Expansion Rules (68 pages),
+    Mission Brief and a zip of printables, also in `reference_materials/`.
 - **Ideas from the fan rewrite** (a different, non-TSR document; read directly
   from its PDF, not the TSR rules):
   - Its author says the rules "forgo science fact for the excitement of Star
