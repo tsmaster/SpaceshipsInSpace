@@ -51,8 +51,9 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
   - **Speed:** a throttle that changes a little each turn (Star Warriors style).
     Speed is a setting the player chooses within a small step of last turn's, not
     momentum; the ship still goes exactly where its orders say.
-    A ship can drop to speed 0 (holding its hex and facing; it cannot turn in
-    place), which the hold-and-scan missions need. Speed then rises 1 per turn.
+    A ship can drop to speed 0 (holding its hex and facing), which the
+    hold-and-scan missions need. Speed then rises 1 per turn. For now a stopped
+    ship cannot turn; see the turn-in-place idea below.
   - **Pushing limits:** crew skill decides how far a ship can exceed its normal
     limits, with a hazard table for the shortfall (Star Warriors style).
   - **Turn structure:** alternate whole sides (XCOM style).
@@ -75,6 +76,18 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
   - **Future idea:** let certain crew members try to repair damaged weapons and
     other knocked-out systems (for example after a "guns knocked out" hazard). It
     belongs with the crew and interior layers, a long way off.
+  - **Idea, not built:** speed and accuracy (as in the Fleet Battle System and Star
+    Warriors). A stopped ship being easier to hit is physically odd, since speeds
+    are relative. Cinematic framings that avoid that: a shooter who holds still
+    aims steadier, or a target that turned hard this move is harder to hit
+    (evasion). Wait for playtesting before adding either.
+  - **To consider later: turning in place.** In several of the rulesets we looked
+    at, a stopped ship may turn to face any direction (Fleet Battle System: up to
+    300 degrees free; Knight Hawks: any hexside; Star Warriors: a ship at speed 0
+    turns freely). That would give stopping a real use (stop and swing your guns
+    around) and pair with the hold-and-scan missions. Open questions: free, or
+    limited by the turn budget? Does it end the move at speed 0 only? Does it
+    make stopping too strong against a chaser? Not built.
   - **Open:** dice randomness (Q4), damage and crew link (Q9), capital ships (Q11),
     game ranking (Q13), crew stats (Q14).
   - **To reconcile when building it:** a flat budget is a hard cap, while the hazard
