@@ -67,7 +67,7 @@ in this style. `SandboxView._glow()` and `VectorShapes` are the starting points.
 
 ```
 core/       pure logic (hex/: Hex math, HexMap, HexLayout; grid/: ship interiors;
-            sandbox/: SandboxState; rng.gd)
+            sandbox/: SandboxState; duel/: DuelState rules, battle logs; rng.gd)
 contexts/   Context subclasses: GameRoot, and one per screen/game layer
 assets/     fonts etc.; each folder has a README with credits and licenses
 data/       JSON game data (ships/ ...)
@@ -123,6 +123,19 @@ Without the `--import` step a fresh checkout fails with "Could not find type".
 Test reports go to `reports/` (git-ignored). Lint/format with gdtoolkit
 (`gdformat --line-length 80`, `gdlint`) on our own folders only, never on
 `addons/`.
+
+## Battle logs
+
+`DuelState` records every move, dice roll and shot as structured events
+(`events`, also the `event_logged` signal). `SandboxContext` writes them as
+JSON Lines to `user://battle_logs/duel_<date>_<time>_seed<N>.jsonl` (on Linux
+`~/.local/share/godot/app_userdata/Spaceships in Space/battle_logs/`; the path is
+printed when a battle starts). Files are flushed per line, so a crash still
+leaves the story, and unfinished battles end with a `battle_abandoned` event.
+`BattleReplay.run(events)` rebuilds a battle from a log (same seed, same moves,
+same dice); the tests check the replay matches. `tools/battle_log.py` prints a
+readable timeline. Bump `DuelState.RULES_VERSION` when a rules change would make
+old logs replay differently. New rules should log their rolls as events.
 
 ## Conventions
 

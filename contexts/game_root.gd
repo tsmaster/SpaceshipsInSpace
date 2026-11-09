@@ -6,6 +6,9 @@ extends Context
 
 const GAME_TITLE := "Spaceships in Space"
 
+## Where the duel writes its battle logs (empty turns logging off).
+var battle_log_directory := "user://battle_logs"
+
 
 func _ready() -> void:
 	await start()
@@ -38,6 +41,7 @@ func mount_coming_soon(feature: String) -> bool:
 
 func mount_sandbox() -> bool:
 	var sandbox := SandboxContext.new()
+	sandbox.log_directory = battle_log_directory
 	sandbox.back_requested.connect(mount_main_menu)
 	return await replace_child(sandbox)
 

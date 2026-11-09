@@ -11,6 +11,12 @@ extends RefCounted
 
 enum Phase { MOVE, FIRE, OVER }
 
+## Emitted for every structured event (see `events`).
+signal event_logged(event: Dictionary)
+
+## Bump when a rules change would make old battle logs replay differently.
+const RULES_VERSION := 2
+
 const HAZARDS := [
 	"hull stress (1 damage)",
 	"engine strain (top speed -1 next move)",
@@ -30,22 +36,28 @@ const TAIL_BONUS_QUARTER := 1
 
 var world: SandboxState
 var rng: GameRng
+var seed_value := 1
 var side := 0
 var phase := Phase.MOVE
 var turn := 1
 var active: SandboxState.Ship
 var winner := -1
 var log_lines: Array[String] = []
+## Everything that happened, as data: positions, dice rolls and choices, enough
+## to replay the battle (BattleReplay). Hexes are [q, r] pairs.
+var events: Array[Dictionary] = []
 ## Last move of each ship, as the hexes it entered (for drawing a trail).
 var trails := {}
 
 var _queue: Array[SandboxState.Ship] = []
 
 
-static func make_default(seed_value := 1) -> DuelState:
+static func make_default(p_seed := 1) -> DuelState:
 	var d := DuelState.new()
 	d.world = SandboxState.make_default()
-	d.rng = GameRng.new(seed_value)
+	d.seed_value = p_seed
+	d.rng = GameRng.new(p_seed)
+	d._event("battle_start", {"seed": p_seed, "rules_version": RULES_VERSION, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex)}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))})
 	d._begin_side(0)
 	d._log("Turn 1. Your move.")
 	return d
@@ -135,6 +147,7 @@ func execute_move(steps: Array, speed: int) -> bool:
 	var ship := active
 	var info := stunt_info(ship, steps)
 	ship.strain = 0
+	var start_facing := ship.facing
 	var trail: Array[Vector2i] = [ship.hex]
 	for st in steps:
 		trail.append(st["hex"])
@@ -143,8 +156,13 @@ func execute_move(steps: Array, speed: int) -> bool:
 	ship.facing = steps[steps.size() - 1]["facing"]
 	ship.throttle = speed
 	_log("%s moves %d, %d turn(s)." % [ship.name, speed, info["turns"]])
+	var path := []
+	for st in steps:
+		path.append([st["hex"].x, st["hex"].y, st["facing"]])
+	_event("move", {"ship": ship.name, "from": _h(trail[0]), "from_facing": start_facing, "speed": speed, "path": path, "turns": info["turns"], "budget": ship.turn_budget, "extra": info["extra"]})
 	if info["extra"] > 0:
 		_resolve_stunt(ship, info)
+	_event("move_result", {"ship": ship.name, "hex": _h(ship.hex), "facing": ship.facing, "hp": ship.hp, "strain": ship.strain, "jammed": ship.jammed})
 	if phase != Phase.OVER:
 		phase = Phase.FIRE
 	return true
@@ -154,6 +172,8 @@ func _resolve_stunt(ship: SandboxState.Ship, info: Dictionary) -> void:
 	var roll := rng.randi_range(1, 10)
 	var total: int = roll + ship.skill
 	var shortfall: int = info["difficulty"] - total
+	var hazard_count := 0 if shortfall <= 0 else ceili(shortfall / float(SHORTFALL_PER_HAZARD))
+	_event("stunt_check", {"ship": ship.name, "skill": ship.skill, "roll": roll, "total": total, "difficulty": info["difficulty"], "shortfall": maxi(0, shortfall), "hazards": hazard_count})
 	if shortfall <= 0:
 		_log("  Stunt! Pilot check %d+%d=%d vs %d: clean." % [roll, ship.skill, total, info["difficulty"]])
 		return
@@ -162,13 +182,16 @@ func _resolve_stunt(ship: SandboxState.Ship, info: Dictionary) -> void:
 	for i in range(hazards):
 		var kind := rng.randi_range(0, HAZARDS.size() - 1)
 		_log("    Hazard: %s." % HAZARDS[kind])
+		_event("hazard", {"ship": ship.name, "kind": kind, "name": HAZARDS[kind]})
 		match kind:
 			0:
 				_damage(ship, 1)
 			1:
 				ship.strain += 1
 			2:
-				ship.facing = Hex.rotate_facing(ship.facing, rng.pick([-1, 1]))
+				var turn_by: int = rng.pick([-1, 1])
+				ship.facing = Hex.rotate_facing(ship.facing, turn_by)
+				_event("wobble", {"ship": ship.name, "turn_by": turn_by})
 			3:
 				ship.jammed = true
 
@@ -230,7 +253,13 @@ func fire(target: SandboxState.Ship) -> bool:
 	var need := hit_need(active, target)
 	var tail := tail_bonus(active.hex, target.hex, target.facing)
 	var roll := rng.randi_range(1, 10)
-	if roll >= need:
+	var hit := roll >= need
+	var shot := {"ship": active.name, "target": target.name, "distance": Hex.distance(active.hex, target.hex), "ship_hex": _h(active.hex), "ship_facing": active.facing, "target_hex": _h(target.hex), "target_facing": target.facing, "skill": active.skill, "need": need, "tail_bonus": tail, "roll": roll, "hit": hit}
+	if hit:
+		shot["damage"] = active.gun_damage
+		shot["target_hp_after"] = maxi(0, target.hp - active.gun_damage)
+	_event("fire", shot)
+	if hit:
 		_log("%s fires at %s: rolled %d (needed %d)%s: hit for %d." % [active.name, target.name, roll, need, " from behind" if tail == TAIL_BONUS_ASTERN else (" from the quarter" if tail > 0 else ""), active.gun_damage])
 		_damage(target, active.gun_damage)
 		_log("  %s hull %d/%d." % [target.name, target.hp, target.max_hp])
@@ -244,6 +273,7 @@ func fire(target: SandboxState.Ship) -> bool:
 func skip_fire() -> bool:
 	if phase != Phase.FIRE:
 		return false
+	_event("hold_fire", {"ship": active.name, "had_targets": not targets_for(active).is_empty()})
 	_finish_active()
 	return true
 
@@ -254,6 +284,7 @@ func _damage(ship: SandboxState.Ship, amount: int) -> void:
 		ship.hp = 0
 		ship.alive = false
 		_log("  %s is destroyed!" % ship.name)
+		_event("destroyed", {"ship": ship.name})
 		_check_winner()
 
 
@@ -266,6 +297,7 @@ func _check_winner() -> void:
 		phase = Phase.OVER
 		winner = teams.keys()[0] if teams.size() == 1 else -1
 		_log("Battle over." if winner >= 0 else "Battle over: no survivors.")
+		_event("battle_end", {"winner": winner, "ships": world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return _ship_data(sh, false))})
 
 
 # -- Turn order -------------------------------------------------------------
@@ -279,6 +311,7 @@ func _begin_side(new_side: int) -> void:
 			_queue.append(s)
 	active = _queue[0] if not _queue.is_empty() else null
 	phase = Phase.MOVE
+	_event("side_start", {"ships": world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return _ship_data(sh, false))})
 
 
 func _finish_active() -> void:
@@ -305,6 +338,32 @@ func _finish_active() -> void:
 
 func _log(text: String) -> void:
 	log_lines.append(text)
+
+
+## Record a structured event (see `events`).
+func _event(kind: String, data := {}) -> void:
+	var e := {"seq": events.size(), "type": kind, "turn": turn, "side": side}
+	e.merge(data)
+	events.append(e)
+	event_logged.emit(e)
+
+
+static func _h(h: Vector2i) -> Array:
+	return [h.x, h.y]
+
+
+## A ship as data. `with_stats` adds the fixed numbers (for the battle start).
+func _ship_data(sh: SandboxState.Ship, with_stats: bool) -> Dictionary:
+	var d := {"name": sh.name, "team": sh.team, "hex": _h(sh.hex), "facing": sh.facing, "hp": sh.hp, "throttle": sh.throttle, "alive": sh.alive}
+	if with_stats:
+		d.merge({"hull": sh.hull, "max_speed": sh.max_speed, "min_speed": sh.min_speed, "turn_budget": sh.turn_budget, "skill": sh.skill, "max_hp": sh.max_hp, "gun_range": sh.gun_range, "gun_damage": sh.gun_damage})
+	return d
+
+
+## Record that the battle was left unfinished (the screen closed or restarted).
+func abandon(reason: String) -> void:
+	if phase != Phase.OVER:
+		_event("battle_abandoned", {"reason": reason, "ships": world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return _ship_data(sh, false))})
 
 
 # -- The computer opponent --------------------------------------------------
@@ -357,8 +416,16 @@ func _nearest_enemy(ship: SandboxState.Ship) -> SandboxState.Ship:
 func ai_move() -> void:
 	var plan := ai_plan(active)
 	if plan["steps"].is_empty() or not execute_move(plan["steps"], plan["speed"]):
-		_log("%s holds position." % active.name)
-		phase = Phase.FIRE
+		hold_position()
+
+
+## The active ship stays where it is and goes on to the fire step.
+func hold_position() -> void:
+	if phase != Phase.MOVE:
+		return
+	_log("%s holds position." % active.name)
+	_event("hold_position", {"ship": active.name})
+	phase = Phase.FIRE
 
 
 ## Fires the active (computer) ship at its nearest visible target, if any.

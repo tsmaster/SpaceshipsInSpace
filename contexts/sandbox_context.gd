@@ -12,6 +12,9 @@ const SAFE := Color(0.3, 1.0, 0.35)
 const STUNT := Color(1.0, 0.75, 0.2)
 const TARGET := Color(1.0, 0.3, 0.25)
 
+## Where battle logs are written (see BattleLogFile); empty turns logging off.
+var log_directory := "user://battle_logs"
+
 ## Pause between the computer's move and its shot, so you can follow it.
 var enemy_delay := 0.7
 
@@ -25,6 +28,7 @@ var plan_steps: Array = []
 var _hud: Label
 var _log: Label
 var _busy := false
+var _battle_log: BattleLogFile
 
 
 func build() -> void:
@@ -66,11 +70,39 @@ func build() -> void:
 
 
 func _start_duel() -> void:
+	_close_battle_log("restarted")
 	duel = DuelState.make_default(randi())
+	_open_battle_log()
 	sandbox = duel.world
 	view.state = sandbox
 	_busy = false
 	_begin_plan()
+
+
+# -- Battle log -------------------------------------------------------------
+
+
+func _open_battle_log() -> void:
+	_battle_log = BattleLogFile.open_new(log_directory, duel.seed_value)
+	if _battle_log == null:
+		return
+	for e in duel.events:
+		_battle_log.write_event(e)
+	duel.event_logged.connect(_battle_log.write_event)
+	print("Battle log: ", ProjectSettings.globalize_path(_battle_log.path))
+
+
+## Finish the current log; if the battle was not over, note why it stopped.
+func _close_battle_log(reason: String) -> void:
+	if duel != null:
+		duel.abandon(reason)
+	if _battle_log != null:
+		_battle_log.close()
+		_battle_log = null
+
+
+func _exit_tree() -> void:
+	_close_battle_log("left")
 
 
 # -- Player turn ------------------------------------------------------------
