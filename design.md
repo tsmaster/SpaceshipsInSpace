@@ -70,6 +70,9 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     behind the target needs 2 less on the d10, and from the quarter either side of
     that, 1 less. The computer pilot tries to get behind you and stay out of your
     tail arc. Constants are in `core/duel/duel_state.gd`.
+  - **Future idea:** let certain crew members try to repair damaged weapons and
+    other knocked-out systems (for example after a "guns knocked out" hazard). It
+    belongs with the crew and interior layers, a long way off.
   - **Open:** dice randomness (Q4), damage and crew link (Q9), capital ships (Q11),
     game ranking (Q13), crew stats (Q14).
   - **To reconcile when building it:** a flat budget is a hard cap, while the hazard

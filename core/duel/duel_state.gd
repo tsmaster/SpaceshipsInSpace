@@ -246,6 +246,11 @@ func tail_bonus(from: Vector2i, at: Vector2i, facing: int) -> int:
 	return 0
 
 
+## Chance (0..1) that a shot from `ship` hits `target`.
+func hit_chance(ship: SandboxState.Ship, target: SandboxState.Ship) -> float:
+	return (11 - hit_need(ship, target)) / 10.0
+
+
 ## Fire the active ship's gun at a target. Returns false if not allowed.
 func fire(target: SandboxState.Ship) -> bool:
 	if phase != Phase.FIRE or not (target in targets_for(active)):

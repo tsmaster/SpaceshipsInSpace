@@ -307,6 +307,8 @@ func _hud_text(player: SandboxState.Ship) -> String:
 		var parts: Array[String] = []
 		for t in duel.targets_for(duel.active):
 			parts.append("%s %d%%" % [t.name, roundi(duel.hit_chance(duel.active, t) * 100.0)])
+		if duel.active.jammed:
+			return status + "Guns knocked out: no fire this turn. Enter: end turn"
 		if parts.is_empty():
 			return status + "No target in range. Enter: end turn"
 		return status + "Click to fire (" + ", ".join(parts) + ").  Enter: hold fire"

@@ -274,3 +274,33 @@ func test_duel_speed_changes_only_before_choosing_hexes() -> void:
 	sandbox.undo_step()
 	sandbox.change_speed(-1)
 	assert_int(sandbox.plan_speed).is_equal(start)
+
+
+func test_duel_hud_shows_hit_chances_when_a_target_is_in_range() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	await parent.replace_child(sandbox)
+	var me := sandbox.duel.active
+	var foe := sandbox.sandbox.ships[1]
+	foe.hex = me.hex + Vector2i(0, 4)
+	for i in sandbox.plan_speed:
+		var end := sandbox.plan_end()
+		sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))
+	foe.hex = sandbox.plan_end()["hex"] + Vector2i(0, 3)
+	assert_bool(sandbox.confirm_move()).is_true()
+	assert_str(sandbox._hud.text).contains("Click to fire")
+	assert_str(sandbox._hud.text).contains("%")
+
+
+func test_duel_hud_explains_knocked_out_guns() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	await parent.replace_child(sandbox)
+	var me := sandbox.duel.active
+	for i in sandbox.plan_speed:
+		var end := sandbox.plan_end()
+		sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))
+	sandbox.sandbox.ships[1].hex = sandbox.plan_end()["hex"] + Vector2i(0, 3)
+	me.jammed = true
+	sandbox.confirm_move()
+	assert_str(sandbox._hud.text).contains("Guns knocked out")
