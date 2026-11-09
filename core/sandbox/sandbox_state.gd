@@ -81,6 +81,8 @@ static func make_default() -> SandboxState:
 ## around every ship. Uses the given RNG, so a seed gives the same field. Each
 ## rock gets a fixed heading and a drift period (see DuelState); the headings
 ## are drawn after the positions, so a seed's layout does not depend on them.
+## Rocks take turns at being due (timer 1, 2, ... in order), so with a period of 2
+## half of them move on any one round.
 func scatter_asteroids(count: int, rng: GameRng, keep_clear: int, period := 1) -> void:
 	var candidates: Array[Vector2i] = []
 	for h in map.cells():
@@ -101,7 +103,7 @@ func scatter_asteroids(count: int, rng: GameRng, keep_clear: int, period := 1) -
 	for rock in added:
 		rock.heading = rng.randi_range(0, 5)
 		rock.period = period
-		rock.timer = rng.randi_range(1, period)
+		rock.timer = rock.id % period + 1
 
 
 ## The asteroids still in play.

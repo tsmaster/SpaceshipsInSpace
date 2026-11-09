@@ -287,8 +287,9 @@ func test_speed_zero_needs_no_steps_and_a_step_is_not_allowed() -> void:
 
 
 func test_the_computer_sometimes_holds_position() -> void:
+	# It holds when rocks leave it no good move, so this needs the default rocks.
 	var holds := 0
-	for seed_value in range(1, 41):
+	for seed_value in range(1, 201):
 		var d := DuelState.make_default(seed_value)
 		var guard := 0
 		while d.phase != DuelState.Phase.OVER and guard < 200:

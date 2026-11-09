@@ -191,3 +191,41 @@ func test_the_view_slides_things_for_a_moment() -> void:
 	assert_bool(view.is_sliding()).is_true()
 	view._process(SandboxView.SLIDE_SECONDS + 0.1)
 	assert_bool(view.is_sliding()).is_false()
+
+
+func test_rocks_are_staggered_so_half_move_on_any_round() -> void:
+	var d := DuelState.make_default(8, 6)
+	assert_int(DuelState.ASTEROID_PERIOD).is_equal(2)
+	for _i in range(5):
+		assert_int(d.asteroid_forecast().size()).is_equal(3)
+		for _s in range(2):
+			d.hold_position()
+			d.skip_fire()
+		if d.phase == DuelState.Phase.OVER:
+			break
+
+
+func test_each_rock_moves_every_other_round_and_not_in_between() -> void:
+	var d := DuelState.make_default(8, 6)
+	var rock := d.world.asteroids()[0]
+	var moved: Array[bool] = []
+	for _i in range(6):
+		if d.phase == DuelState.Phase.OVER or not d.world.bodies.has(rock):
+			break
+		var before := rock.hex
+		for _s in range(2):
+			d.hold_position()
+			d.skip_fire()
+		moved.append(rock.hex != before)
+	# Alternating, whichever round it starts on (a hit or an exit ends the check).
+	for i in range(1, moved.size()):
+		assert_bool(moved[i]).is_not_equal(moved[i - 1])
+
+
+func test_rocks_entering_keep_the_field_staggered() -> void:
+	var d := DuelState.make_default(2, 0)
+	d.asteroid_target = 4
+	d._drift_asteroids()
+	var due := d.asteroid_forecast().size()
+	assert_int(d.world.asteroids().size()).is_equal(4)
+	assert_int(due).is_equal(2)
