@@ -14,8 +14,13 @@ enum Phase { MOVE, FIRE, OVER }
 ## Emitted for every structured event (see `events`).
 signal event_logged(event: Dictionary)
 
+## Emitted after the asteroids drift, so a display can animate it: a list of
+## {thing: Body or Ship, from: Vector2i, to: Vector2i}. Rocks that left the map,
+## crashed or shattered are in it too (and are no longer in `world.bodies`).
+signal drifted(moves: Array)
+
 ## Bump when a rules change would make old battle logs replay differently.
-const RULES_VERSION := 4
+const RULES_VERSION := 5
 
 const HAZARDS := [
 	"hull stress (1 damage)",
@@ -51,20 +56,34 @@ var trails := {}
 
 var _queue: Array[SandboxState.Ship] = []
 
+## Rocks that leave the map are gone; new ones enter from its edges to keep this
+## many in play. They come from their own RNG, so the dice are not disturbed.
+var asteroid_target := 0
+var _drift_rng: GameRng
+var _next_rock_id := 0
 
-## Asteroids (fixed for now) are scattered at least this far from each ship.
+
+## Asteroids are scattered at least this far from each ship.
 const ASTEROID_KEEP_CLEAR := 3
 
+## Rocks drift one hex along their fixed heading every this many full rounds.
+const ASTEROID_PERIOD := 1
+## Hull damage when a rock drifts into a ship (the ship is also shoved along).
+const ASTEROID_DAMAGE := 2
 
-## A new duel. `asteroid_count` fixed asteroids are scattered from the seed
+
+## A new duel. `asteroid_count` drifting asteroids are scattered from the seed
 ## (they block movement and the line of fire, like planets).
 static func make_default(p_seed := 1, asteroid_count := 6) -> DuelState:
 	var d := DuelState.new()
 	d.world = SandboxState.make_default()
-	d.world.scatter_asteroids(asteroid_count, GameRng.new(p_seed + 7919), ASTEROID_KEEP_CLEAR)
+	d.world.scatter_asteroids(asteroid_count, GameRng.new(p_seed + 7919), ASTEROID_KEEP_CLEAR, ASTEROID_PERIOD)
+	d.asteroid_target = d.world.asteroids().size()
+	d._next_rock_id = d.asteroid_target
+	d._drift_rng = GameRng.new(p_seed + 104729)
 	d.seed_value = p_seed
 	d.rng = GameRng.new(p_seed)
-	d._event("battle_start", {"seed": p_seed, "rules_version": RULES_VERSION, "asteroid_count": asteroid_count, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex)}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))})
+	d._event("battle_start", {"seed": p_seed, "rules_version": RULES_VERSION, "asteroid_count": asteroid_count, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex), "id": b.id, "heading": b.heading, "period": b.period, "timer": b.timer}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))})
 	d._begin_side(0)
 	d._log("Turn 1. Your move.")
 	return d
@@ -310,6 +329,130 @@ func _check_winner() -> void:
 		_event("battle_end", {"winner": winner, "ships": world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return _ship_data(sh, false))})
 
 
+# -- Drifting asteroids -----------------------------------------------------
+
+
+## The rocks that will move at the end of this round, as {body, from, to,
+## leaves}: `to` is the hex they enter (off the map if `leaves`). This is exact:
+## where a rock goes depends only on its own heading.
+func asteroid_forecast() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for b in world.asteroids():
+		if b.heading >= 0 and b.timer <= 1:
+			var to := Hex.neighbor(b.hex, b.heading)
+			out.append({"body": b, "from": b.hex, "to": to, "leaves": not world.map.contains(to)})
+	return out
+
+
+## Run once both sides have acted. Each rock that is due moves one hex along its
+## heading. Rocks pass through each other. A rock leaving the map is out of play;
+## one entering a planet or moon crashes; one entering a ship hits it for
+## ASTEROID_DAMAGE and shoves it one hex further along (if something is in the
+## way, the ship holds its place and the rock shatters). Then new rocks enter
+## from the edges to make up the numbers.
+func _drift_asteroids() -> void:
+	var moves: Array = []
+	var records: Array = []
+	for b in world.asteroids():
+		if b.heading < 0:
+			continue
+		b.timer -= 1
+		if b.timer > 0:
+			continue
+		b.timer = b.period
+		var from := b.hex
+		var to := Hex.neighbor(from, b.heading)
+		var rec := {"id": b.id, "from": _h(from), "to": _h(to)}
+		moves.append({"thing": b, "from": from, "to": to})
+		if not world.map.contains(to):
+			world.bodies.erase(b)
+			rec["result"] = "left"
+		elif _solid_body_at(to):
+			world.bodies.erase(b)
+			rec["result"] = "crashed"
+			_log("An asteroid crashes into the %s." % _solid_body_at(to).kind)
+		elif world.ship_at(to) != null:
+			_rock_hits_ship(b, world.ship_at(to), to, rec, moves)
+		else:
+			b.hex = to
+			rec["result"] = "moved"
+		records.append(rec)
+		if phase == Phase.OVER:
+			break
+	var entered: Array = []
+	while phase != Phase.OVER and world.asteroids().size() < asteroid_target:
+		var rock := _spawn_asteroid(moves)
+		if rock == null:
+			break
+		entered.append({"id": rock.id, "hex": _h(rock.hex), "heading": rock.heading})
+	_event("asteroid_drift", {"moves": records, "entered": entered})
+	drifted.emit(moves)
+
+
+func _rock_hits_ship(rock: SandboxState.Body, ship: SandboxState.Ship, to: Vector2i, rec: Dictionary, moves: Array) -> void:
+	_damage(ship, ASTEROID_DAMAGE)
+	rec["ship"] = ship.name
+	rec["damage"] = ASTEROID_DAMAGE
+	rec["ship_hp"] = ship.hp
+	if not ship.alive:
+		rock.hex = to
+		rec["result"] = "hit"
+		return
+	var push_to := to + Hex.DIRECTIONS[rock.heading]
+	if _push_blocked(push_to):
+		world.bodies.erase(rock)
+		rec["result"] = "shattered"
+		_log("An asteroid hits %s (hull %d) and shatters." % [ship.name, ship.hp])
+		return
+	moves.append({"thing": ship, "from": to, "to": push_to})
+	ship.hex = push_to
+	rock.hex = to
+	rec["result"] = "pushed"
+	rec["pushed_to"] = _h(push_to)
+	_log("An asteroid hits %s (hull %d) and shoves it aside." % [ship.name, ship.hp])
+
+
+func _solid_body_at(h: Vector2i) -> SandboxState.Body:
+	for b in world.bodies:
+		if b.hex == h and b.kind != "asteroid":
+			return b
+	return null
+
+
+## True if a ship pushed into this hex would have nowhere to go.
+func _push_blocked(h: Vector2i) -> bool:
+	if not world.map.contains(h) or world.ship_at(h) != null:
+		return true
+	for b in world.bodies:
+		if b.hex == h:
+			return true
+	return false
+
+
+## A new rock at a random edge hex, heading inward. It slides in from just off
+## the map. Returns null if no edge hex is free.
+func _spawn_asteroid(moves: Array) -> SandboxState.Body:
+	for _attempt in range(12):
+		var heading := _drift_rng.randi_range(0, 5)
+		var dir := Hex.DIRECTIONS[heading]
+		var entries: Array[Vector2i] = []
+		for c in world.map.cells():
+			if not world.map.contains(c - dir) and not world.is_occupied(c):
+				entries.append(c)
+		if entries.is_empty():
+			continue
+		var rock := SandboxState.Body.new("asteroid", entries[_drift_rng.randi_range(0, entries.size() - 1)])
+		rock.id = _next_rock_id
+		_next_rock_id += 1
+		rock.heading = heading
+		rock.period = ASTEROID_PERIOD
+		rock.timer = rock.period
+		world.bodies.append(rock)
+		moves.append({"thing": rock, "from": rock.hex - dir, "to": rock.hex})
+		return rock
+	return null
+
+
 # -- Turn order -------------------------------------------------------------
 
 
@@ -338,6 +481,9 @@ func _finish_active() -> void:
 	if _queue.is_empty():
 		var next_side := 1 - side
 		if next_side == 0:
+			_drift_asteroids()
+			if phase == Phase.OVER:
+				return
 			turn += 1
 			_log("Turn %d." % turn)
 		_begin_side(next_side)
@@ -385,6 +531,9 @@ func abandon(reason: String) -> void:
 func ai_plan(ship: SandboxState.Ship) -> Dictionary:
 	var foe := _nearest_enemy(ship)
 	var best := {"speed": -1, "steps": []}  # speed -1: no legal move at all
+	var rock_hexes := {}  # hexes a rock enters this round
+	for f in asteroid_forecast():
+		rock_hexes[f["to"]] = true
 	var best_score := -INF
 	for speed in throttle_options(ship):
 		for steps in _paths(ship, ship.hex, ship.facing, speed, []):
@@ -401,6 +550,8 @@ func ai_plan(ship: SandboxState.Ship) -> Dictionary:
 				# Get behind the enemy, and stay out of its tail arc.
 				score += tail_bonus(last["hex"], foe.hex, foe.facing) * 1.5
 				score -= tail_bonus(foe.hex, last["hex"], last["facing"]) * 1.5
+			if rock_hexes.has(last["hex"]):
+				score -= 4.0
 			if score > best_score:
 				best_score = score
 				best = {"speed": speed, "steps": steps}

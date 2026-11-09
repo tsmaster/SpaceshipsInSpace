@@ -28,12 +28,59 @@ var trails: Array = []:
 		trails = value
 		queue_redraw()
 
+## Where each asteroid due to move this round will be: {body, hex, color}. Drawn
+## as a faint copy of the rock.
+var ghosts: Array = []:
+	set(value):
+		ghosts = value
+		queue_redraw()
+
+const SLIDE_SECONDS := 0.5
+
 var _layout: HexLayout
+var _slides: Array = []  ## {thing, from, to}: display-only motion in progress
+var _slide_t := 1.0
 
 
 func _init() -> void:
 	resized.connect(queue_redraw)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Animate things sliding from one hex to another. The state already holds the
+## new positions; this only moves the drawing. Things may start or end off the
+## map (rocks entering or leaving) and may no longer be in the state.
+func slide(items: Array) -> void:
+	_slides = items
+	_slide_t = 0.0
+	queue_redraw()
+
+
+func is_sliding() -> bool:
+	return not _slides.is_empty()
+
+
+func _process(delta: float) -> void:
+	if _slides.is_empty():
+		return
+	_slide_t += delta / SLIDE_SECONDS
+	if _slide_t >= 1.0:
+		_slides = []
+	queue_redraw()
+
+
+## Where to draw `thing`, which the state puts in `hex`: part way along its slide, if any.
+func _center(thing: Object, hex: Vector2i) -> Vector2:
+	for item in _slides:
+		if item["thing"] == thing:
+			var t := smoothstep(0.0, 1.0, _slide_t)
+			return _layout.to_pixel(item["from"]).lerp(_layout.to_pixel(item["to"]), t)
+	return _layout.to_pixel(hex)
+
+
+## The number a rock's drawn shape comes from: its id, or its hex if it has none.
+static func rock_seed(body: SandboxState.Body) -> int:
+	return body.id if body.id >= 0 else body.hex.x * 73856093 ^ body.hex.y * 19349663
 
 
 ## The current layout (hex size and position), or null before there is a state.
@@ -54,14 +101,23 @@ func _draw() -> void:
 		draw_polyline(pts, mark["color"], 2.5, true)
 	for trail in trails:
 		_draw_trail(trail)
+	for ghost in ghosts:
+		var body: SandboxState.Body = ghost["body"]
+		_draw_asteroid(_layout.to_pixel(ghost["hex"]), _layout.size * 0.55, rock_seed(body), Color(ghost["color"], 0.4))
 	for body in state.bodies:
-		var center := _layout.to_pixel(body.hex)
+		var center := _center(body, body.hex)
 		if body.kind == "planet":
 			_draw_planet(center, _layout.size * 0.78)
 		elif body.kind == "asteroid":
-			_draw_asteroid(center, _layout.size * 0.55, body.hex)
+			_draw_asteroid(center, _layout.size * 0.55, rock_seed(body))
+			_draw_heading(center, body)
 		else:
 			_draw_moon(center, _layout.size * 0.5)
+	# Rocks that just left play (flew off, crashed or shattered) finish their slide.
+	for item in _slides:
+		var gone = item["thing"]
+		if gone is SandboxState.Body and not state.bodies.has(gone):
+			_draw_asteroid(_center(gone, gone.hex), _layout.size * 0.55, rock_seed(gone), Color(ASTEROID_TAN, 1.0 - _slide_t))
 	for ship in state.ships:
 		if ship.alive:
 			_draw_ship(ship)
@@ -69,7 +125,7 @@ func _draw() -> void:
 
 func _draw_ship(ship: SandboxState.Ship) -> void:
 	var color: Color = TEAM_COLORS[ship.team % TEAM_COLORS.size()]
-	var center := _layout.to_pixel(ship.hex)
+	var center := _center(ship, ship.hex)
 	var angle := Hex.facing_angle(ship.facing)
 	var scale := _layout.size * 0.62
 	for line in VectorShapes.place(VectorShapes.HULLS[ship.hull], center, angle, scale):
@@ -111,16 +167,30 @@ func _draw_planet(center: Vector2, radius: float) -> void:
 
 ## A lumpy outline, like the arcade rocks. The shape comes from the hex, so it
 ## is the same every frame (display only; no game rules depend on it).
-func _draw_asteroid(center: Vector2, radius: float, seed_hex: Vector2i) -> void:
+func _draw_asteroid(center: Vector2, radius: float, shape_seed: int, color := ASTEROID_TAN) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_hex.x * 73856093 ^ seed_hex.y * 19349663
+	rng.seed = shape_seed
 	var points := PackedVector2Array()
 	var count := rng.randi_range(8, 11)
 	var spin := rng.randf() * TAU
 	for i in count:
 		var angle := spin + TAU * i / count
 		points.append(center + Vector2.from_angle(angle) * radius * rng.randf_range(0.65, 1.1))
-	_glow(_closed(points), ASTEROID_TAN)
+	_glow(_closed(points), color)
+
+
+## A small arrow out from a drifting rock along its heading: bright if it moves
+## this round, dim if it rests.
+func _draw_heading(center: Vector2, body: SandboxState.Body) -> void:
+	if body.heading < 0:
+		return
+	var dir := Hex.to_pixel(Hex.DIRECTIONS[body.heading], 1.0).normalized()
+	var side := dir.orthogonal()
+	var tail := center + dir * _layout.size * 0.62
+	var tip := center + dir * _layout.size * 0.92
+	var color := Color(ASTEROID_TAN, 0.95 if body.timer <= 1 else 0.35)
+	_glow(PackedVector2Array([tail, tip]), color)
+	_glow(PackedVector2Array([tip - dir * _layout.size * 0.14 + side * _layout.size * 0.1, tip, tip - dir * _layout.size * 0.14 - side * _layout.size * 0.1]), color)
 
 
 func _draw_moon(center: Vector2, radius: float) -> void:

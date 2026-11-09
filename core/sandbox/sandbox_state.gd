@@ -46,8 +46,13 @@ class Ship:
 
 class Body:
 	extends RefCounted
-	var kind: String  ## "planet" or "moon"
+	var kind: String  ## "planet", "moon" or "asteroid"
 	var hex: Vector2i
+	# Drifting asteroids only (see DuelState). heading -1 means it stays put.
+	var id := -1  ## stable identity, also seeds the rock's drawn shape
+	var heading := -1  ## 0..5, see Hex.DIRECTIONS; fixed for the rock's life
+	var period := 1  ## it moves one hex every this many full rounds
+	var timer := 1  ## drifts count down; at 1 or less it moves at the next one
 
 	func _init(p_kind: String, p_hex: Vector2i) -> void:
 		kind = p_kind
@@ -73,8 +78,10 @@ static func make_default() -> SandboxState:
 
 
 ## Scatter `count` asteroids over empty hexes, keeping `keep_clear` hexes free
-## around every ship. Uses the given RNG, so a seed gives the same field.
-func scatter_asteroids(count: int, rng: GameRng, keep_clear: int) -> void:
+## around every ship. Uses the given RNG, so a seed gives the same field. Each
+## rock gets a fixed heading and a drift period (see DuelState); the headings
+## are drawn after the positions, so a seed's layout does not depend on them.
+func scatter_asteroids(count: int, rng: GameRng, keep_clear: int, period := 1) -> void:
 	var candidates: Array[Vector2i] = []
 	for h in map.cells():
 		var ok := not is_occupied(h)
@@ -83,10 +90,27 @@ func scatter_asteroids(count: int, rng: GameRng, keep_clear: int) -> void:
 				ok = false
 		if ok:
 			candidates.append(h)
+	var added: Array[Body] = []
 	for i in mini(count, candidates.size()):
 		var pick := rng.randi_range(0, candidates.size() - 1)
-		bodies.append(Body.new("asteroid", candidates[pick]))
+		var rock := Body.new("asteroid", candidates[pick])
+		rock.id = i
+		added.append(rock)
+		bodies.append(rock)
 		candidates.remove_at(pick)
+	for rock in added:
+		rock.heading = rng.randi_range(0, 5)
+		rock.period = period
+		rock.timer = rng.randi_range(1, period)
+
+
+## The asteroids still in play.
+func asteroids() -> Array[Body]:
+	var out: Array[Body] = []
+	for b in bodies:
+		if b.kind == "asteroid":
+			out.append(b)
+	return out
 
 
 ## Ship stats by ship name, from the data file (empty if it cannot be read).

@@ -78,6 +78,7 @@ func _start_duel() -> void:
 	_open_battle_log()
 	sandbox = duel.world
 	view.state = sandbox
+	duel.drifted.connect(view.slide)
 	_busy = false
 	_begin_plan()
 
@@ -274,6 +275,12 @@ func _refresh() -> void:
 		for t in duel.targets_for(duel.active):
 			marks.append({"hex": t.hex, "color": TARGET})
 	view.marks = marks
+	var ghosts := []
+	for f in duel.asteroid_forecast():
+		if not f["leaves"]:
+			var struck := sandbox.ship_at(f["to"]) != null
+			ghosts.append({"body": f["body"], "hex": f["to"], "color": TARGET if struck else SandboxView.ASTEROID_TAN})
+	view.ghosts = ghosts
 	var trails := []
 	if _can_plan() and not plan_steps.is_empty():
 		var pts: Array[Vector2i] = [duel.active.hex]
@@ -304,6 +311,9 @@ func _hud_text(player: SandboxState.Ship) -> String:
 		if s.team == 1:
 			enemy = s
 	var status := "%s hull %d/%d   %s hull %d/%d   turn %d\n" % [player.name, player.hp, player.max_hp, enemy.name, enemy.hp, enemy.max_hp, duel.turn]
+	for f in duel.asteroid_forecast():
+		if f["to"] == player.hex:
+			status += "ASTEROID INBOUND at your hex: fly clear or take %d damage and a shove\n" % DuelState.ASTEROID_DAMAGE
 	if _busy or duel.active == null or duel.active.team != 0:
 		return status + "Enemy move..."
 	if duel.phase == DuelState.Phase.FIRE:

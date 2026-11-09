@@ -65,6 +65,17 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     fleets with command groups.
   - **Battlefield features, in order:** asteroids, then planets (block hexes, can be
     orbited). Debris and dust clouds are interesting but later.
+  - **Drifting asteroids (in the prototype, to be tuned by feel):** each rock has
+    its own heading, fixed for its life, and moves one hex every full round (both
+    sides have acted); a per-rock period can slow that to every second round. A
+    faint ghost outline shows where each rock will be, and a small arrow shows
+    its heading. The display slides the rock into place (logic stays quantized).
+    Rocks pass through each other. Rocks do not wrap: one that leaves the map is
+    out of play, and a new one enters from a random edge, heading inward, to keep
+    the count up. A rock that drifts into a planet or moon crashes. A rock that
+    drifts into a ship hits it for 2 damage and shoves it one hex along the rock's
+    heading; if that hex is blocked, the ship stays and the rock shatters. The
+    consequences are to be revisited. Constants are in `core/duel/duel_state.gd`.
   - **Playtest note (first duel prototype):** the author enjoyed sweeping around
     the planet and getting onto the enemy's tail to shoot from its "six". Position
     behind a ship felt rewarding even though firing has no arcs yet, so a rear-arc
