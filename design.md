@@ -105,6 +105,28 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     while the speed is 0; the computer pilot does it too. Still to watch for in
     play: whether stopping becomes too strong against a chaser, and whether it
     should limit the turn or end the move.
+  - **Playtest note (speed 0 and hiding):** the author tried turning in place and
+    then tried hiding among asteroids, and found no reason to drop to speed 0 in
+    either. Asteroids only cut a line of fire (everyone can always see everyone),
+    the enemy simply repositions, creeping at speed 1 costs nothing, and a stopped
+    ship gets no benefit except a free facing change. So speed 0 needs a reward.
+  - **Ideas, not built (reasons to stop):**
+    - **Steadier aim:** a ship that held still last move gets +1 to hit. One line
+      in `hit_need`, and it avoids a stopped target being easier to hit.
+    - **Recovery:** stopping clears engine strain, un-jams the guns, or repairs 1
+      hull ("all stop, damage control"), so a wounded ship has a reason to break
+      off and sit behind a rock.
+    - **Overwatch:** a stopped ship gets a reaction shot when an enemy ends its
+      move in range. Ties to the tailing, overwatch and initiative question (Q6)
+      and makes ambushing from the asteroids work; better once there are 2 or
+      more ships per side.
+    - **Concealment:** a stopped ship next to a rock cannot be seen from afar.
+      Needs a sensor or detection rule we do not have yet; the real "hide in the
+      asteroids" idea, and the largest change.
+    - The computer pilot now stops about 23% of the time (it parks near its
+      preferred range and swings to face you), against about 5% before turning
+      in place; a small scoring penalty for stopping is an easy tune if it feels
+      passive.
   - **Open:** dice randomness (Q4), damage and crew link (Q9), capital ships (Q11),
     game ranking (Q13), crew stats (Q14).
   - **To reconcile when building it:** a flat budget is a hard cap, while the hazard
