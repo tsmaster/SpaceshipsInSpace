@@ -36,4 +36,7 @@ func accepts_press(event: InputEvent) -> bool:
 func build() -> void:
 	screen = Control.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Set here, not on the window: theme lookup stops at this plain Node parent.
+	if TouchTheme.wanted():
+		screen.theme = TouchTheme.make()
 	add_child(screen)
