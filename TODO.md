@@ -6,7 +6,8 @@ in `design.md`; references go in `docs/references.md`.
 ## Experiments
 
 - [ ] **Try an Android build.** This might be a game worth playing on a phone.
-  First pass works on a Pixel 7 (debug APK, arm64, landscape).
+  First pass works on the author's Pixel 7, the target phone (debug APK, arm64,
+  landscape).
   - Done:
     - Export preset (`export_presets.cfg`): installs with
       `adb install -r Build/Android/spaceships_in_space.apk`; build with
@@ -29,4 +30,3 @@ in `design.md`; references go in `docs/references.md`.
     - Decide whether the bigger-menu theme belongs upstream in MeatEngine.
     - A **release build**: a release keystore, a project icon (the export warns
       that none is set), and a name and version scheme.
-    - Check the Nexus phone itself, since the work so far was on a Pixel 7.
