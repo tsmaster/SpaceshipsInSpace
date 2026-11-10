@@ -6,6 +6,8 @@ extends ScreenContext
 ## on the spot instead. Then click the enemy to fire, or Enter to hold fire. Backspace or right-click undoes a step. R restarts, Esc leaves.
 ## With touch_controls (on Android) a column of buttons does all of that: tap a
 ## hex or ship on the map, and use the buttons for speed, turning, undo, go.
+## The map zooms and pans: pinch and drag with fingers, or wheel and drag with
+## the mouse (a drag that moves more than a few pixels is never a click).
 
 signal back_requested
 
@@ -14,6 +16,10 @@ const SAFE := Color(0.3, 1.0, 0.35)
 const STUNT := Color(1.0, 0.75, 0.2)
 const TARGET := Color(1.0, 0.3, 0.25)
 const TOUCH_COLUMN_WIDTH := 224
+## How far a press may move and still count as a tap (pixels), and the zoom
+## for one notch of the mouse wheel.
+const DRAG_THRESHOLD := 14.0
+const WHEEL_ZOOM := 1.2
 
 ## Where battle logs are written (see BattleLogFile); empty turns logging off.
 var log_directory := "user://battle_logs"
@@ -46,6 +52,10 @@ var _undo: Button
 var _go: Button
 var _log: Label
 var _busy := false
+var _fingers := {}  ## touch index -> position, for the fingers now down
+var _pressed := false
+var _dragged := false
+var _press_pos := Vector2.ZERO
 var _battle_log: BattleLogFile
 
 
@@ -58,7 +68,13 @@ func build() -> void:
 	screen.add_child(background)
 
 	view = SandboxView.new()
+	# The map's own rectangle: below the heading and HUD, above the log. It
+	# clips its drawing, so a zoomed map stays inside it.
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	view.offset_left = 16
+	view.offset_top = 96
+	view.offset_right = -16
+	view.offset_bottom = -112
 	screen.add_child(view)
 
 	var heading := Label.new()
@@ -109,7 +125,9 @@ func _build_touch_controls() -> void:
 	_undo = _add_button("Undo", undo_step)
 	_go = _add_button("Go", go)
 	_add_button("Back", back_requested.emit)
-	view.extra_margin = Rect2(0, 40, -TOUCH_COLUMN_WIDTH, -60)
+	view.offset_top = 136
+	view.offset_right = -TOUCH_COLUMN_WIDTH - 16
+	view.offset_bottom = -132
 	_log.offset_right = -TOUCH_COLUMN_WIDTH - 4
 	_log.offset_top = -132
 
@@ -313,15 +331,86 @@ func _pause() -> void:
 # -- Input ------------------------------------------------------------------
 
 
+## Taps, drags and pinches on the map. A finger (or the left mouse button) that
+## stays put and lifts is a click; one that moves pans the map; two fingers
+## pinch to zoom and drag to pan. The wheel zooms. Godot also turns the first
+## finger into mouse events, which is what the one-finger path reads.
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.pressed) or view.layout() == null:
+	if view.layout() == null:
 		return
-	if _buttons != null and _buttons.get_global_rect().has_point(event.position):
-		return  # a button tap is not a tap on the map
-	if event.button_index == MOUSE_BUTTON_RIGHT:
-		undo_step()
-	elif event.button_index == MOUSE_BUTTON_LEFT:
-		click_hex(view.layout().from_pixel(event.position - view.global_position))
+	if event is InputEventScreenTouch:
+		_touch_changed(event)
+	elif event is InputEventScreenDrag:
+		_finger_dragged(event)
+	elif event is InputEventMouseButton:
+		_mouse_button(event)
+	elif event is InputEventMouseMotion and _pressed and _fingers.size() < 2:
+		if not _dragged and event.position.distance_to(_press_pos) > DRAG_THRESHOLD:
+			_dragged = true
+		if _dragged:
+			view.pan_by(event.relative)
+
+
+func _over_map(position: Vector2) -> bool:
+	if _buttons != null and _buttons.get_global_rect().has_point(position):
+		return false  # a button tap is not a tap on the map
+	return view.get_global_rect().has_point(position)
+
+
+func _mouse_button(event: InputEventMouseButton) -> void:
+	if not _over_map(event.position):
+		return
+	var local := event.position - view.global_position
+	if event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_RIGHT:
+				undo_step()
+			MOUSE_BUTTON_WHEEL_UP:
+				view.zoom_at(local, WHEEL_ZOOM)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				view.zoom_at(local, 1.0 / WHEEL_ZOOM)
+			MOUSE_BUTTON_LEFT:
+				_pressed = true
+				_dragged = _fingers.size() >= 2
+				_press_pos = event.position
+	elif event.button_index == MOUSE_BUTTON_LEFT and _pressed:
+		_pressed = false
+		if not _dragged:
+			click_hex(view.layout().from_pixel(local))
+
+
+func _touch_changed(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		_fingers[event.index] = event.position
+		if _fingers.size() >= 2:
+			_dragged = true  # it was a pinch, not a tap
+	else:
+		_fingers.erase(event.index)
+
+
+func _finger_dragged(event: InputEventScreenDrag) -> void:
+	if not _fingers.has(event.index):
+		return
+	var before := _finger_gap()
+	_fingers[event.index] = event.position
+	if _fingers.size() < 2:
+		return
+	var after := _finger_gap()
+	var middle := _finger_middle() - view.global_position
+	if before > 1.0:
+		view.zoom_at(middle, after / before)
+	view.pan_by(event.relative / _fingers.size())
+
+
+## Distance between the first two fingers down, and the point halfway between.
+func _finger_gap() -> float:
+	var points := _fingers.values()
+	return (points[0] as Vector2).distance_to(points[1]) if points.size() >= 2 else 0.0
+
+
+func _finger_middle() -> Vector2:
+	var points := _fingers.values()
+	return ((points[0] as Vector2) + (points[1] as Vector2)) / 2.0
 
 
 ## A left click on a hex: fly there, or shoot the ship in it.

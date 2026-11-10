@@ -9,21 +9,17 @@ const PLANET_TEAL := Color(0.1, 0.9, 0.75)
 const MOON_GRAY := Color(0.72, 0.72, 0.75)
 const ASTEROID_TAN := Color(0.85, 0.65, 0.35)
 const TEAM_COLORS := [Color(0.3, 1.0, 0.35), Color(1.0, 0.4, 0.25)]
-## Space kept free around the map: the heading above, a little on the sides.
-const MARGIN := Rect2(16, 96, -32, -208)
+## Space kept free inside the view, so the edge lines are not cut off.
+const PADDING := 8.0
 
 var state: SandboxState:
 	set(value):
 		state = value
 		queue_redraw()
 
-## Extra space to keep free, on top of MARGIN, in the same form (position = left
-## and top, size = minus the total taken from the width and height). The touch
-## layout uses it to make room for its buttons.
-var extra_margin := Rect2():
-	set(value):
-		extra_margin = value
-		queue_redraw()
+## Zoom and pan. The view clips its drawing to its own rectangle, so a zoomed
+## map never spills over the heading, log or buttons around it.
+var camera := MapCamera.new()
 
 ## Drawn over the map by the screen: hexes to outline ({hex, color}) and the
 ## recent moves of ships ({hexes: Array[Vector2i], color}).
@@ -62,6 +58,7 @@ var _slide_t := 1.0
 
 func _init() -> void:
 	resized.connect(queue_redraw)
+	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -71,6 +68,17 @@ func _init() -> void:
 func slide(items: Array) -> void:
 	_slides = items
 	_slide_t = 0.0
+	queue_redraw()
+
+
+## Magnify about a point of this view (pixels), keeping that spot in place.
+func zoom_at(focus: Vector2, factor: float) -> void:
+	camera.zoom_at(focus, factor)
+	queue_redraw()
+
+
+func pan_by(delta: Vector2) -> void:
+	camera.pan_by(delta)
 	queue_redraw()
 
 
@@ -109,8 +117,11 @@ func layout() -> HexLayout:
 func _draw() -> void:
 	if state == null:
 		return
-	var rect := Rect2(MARGIN.position + extra_margin.position, size + MARGIN.size + extra_margin.size)
-	_layout = HexLayout.fit(state.map, rect)
+	var rect := Rect2(Vector2.ZERO, size).grow(-PADDING)
+	var fitted := HexLayout.fit(state.map, rect)
+	camera.area = rect
+	camera.extent = Vector2(sqrt(3.0) * (state.map.cols + 0.5), 1.5 * (state.map.rows - 1) + 2.0) * fitted.size
+	_layout = camera.apply(fitted)
 	for h in state.map.cells():
 		draw_polyline(_closed(_layout.corners(h)), GRID_BLUE, 1.5, true)
 	for mark in marks:

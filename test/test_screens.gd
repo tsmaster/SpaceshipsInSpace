@@ -452,3 +452,123 @@ func test_touch_map_keeps_clear_of_the_buttons() -> void:
 		map_right = maxf(map_right, sandbox.view.layout().to_pixel(h).x + sandbox.view.layout().size)
 	map_right += sandbox.view.global_position.x
 	assert_float(map_right).is_less(sandbox._buttons.get_global_rect().position.x)
+
+
+# -- Map zoom and pan ---------------------------------------------------------
+
+
+func _mouse(sandbox: SandboxContext, button: MouseButton, pressed: bool, at: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = pressed
+	e.position = at
+	sandbox._input(e)
+
+
+func _stopped_sandbox() -> SandboxContext:
+	var sandbox := await _touch_sandbox()
+	sandbox.duel.active.throttle = 0
+	sandbox._begin_plan()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return sandbox
+
+
+func test_a_tap_on_a_side_turns_the_stopped_ship() -> void:
+	var sandbox := await _stopped_sandbox()
+	var me := sandbox.duel.active
+	var side := (me.facing + 2) % 6
+	var at := sandbox.view.layout().to_pixel(Hex.neighbor(me.hex, side)) + sandbox.view.global_position
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, true, at)
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, false, at)
+	assert_int(sandbox.plan_facing).is_equal(side)
+
+
+func test_a_drag_pans_the_map_and_is_not_a_tap() -> void:
+	var sandbox := await _stopped_sandbox()
+	sandbox.view.zoom_at(sandbox.view.size / 2.0, 3.0)
+	var me := sandbox.duel.active
+	var before := sandbox.plan_facing
+	var at := sandbox.view.global_position + sandbox.view.size / 2.0
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, true, at)
+	var move := InputEventMouseMotion.new()
+	move.position = at + Vector2(60, 0)
+	move.relative = Vector2(60, 0)
+	sandbox._input(move)
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, false, at + Vector2(60, 0))
+	assert_vector(sandbox.view.camera.pan).is_not_equal(Vector2.ZERO)
+	assert_int(sandbox.plan_facing).is_equal(before)
+
+
+func test_a_small_wobble_is_still_a_tap() -> void:
+	var sandbox := await _stopped_sandbox()
+	var me := sandbox.duel.active
+	var side := (me.facing + 3) % 6
+	var at := sandbox.view.layout().to_pixel(Hex.neighbor(me.hex, side)) + sandbox.view.global_position
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, true, at)
+	var move := InputEventMouseMotion.new()
+	move.position = at + Vector2(3, 2)
+	move.relative = Vector2(3, 2)
+	sandbox._input(move)
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, false, at)
+	assert_int(sandbox.plan_facing).is_equal(side)
+
+
+func test_the_wheel_zooms() -> void:
+	var sandbox := await _stopped_sandbox()
+	var at := sandbox.view.global_position + sandbox.view.size / 2.0
+	_mouse(sandbox, MOUSE_BUTTON_WHEEL_UP, true, at)
+	assert_float(sandbox.view.camera.zoom).is_greater(1.0)
+	_mouse(sandbox, MOUSE_BUTTON_WHEEL_DOWN, true, at)
+	assert_float(sandbox.view.camera.zoom).is_equal_approx(1.0, 0.001)
+
+
+func _finger(sandbox: SandboxContext, index: int, at: Vector2, pressed := true) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.pressed = pressed
+	e.position = at
+	sandbox._input(e)
+
+
+func _drag_finger(sandbox: SandboxContext, index: int, to: Vector2, from: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = to
+	e.relative = to - from
+	sandbox._input(e)
+
+
+func test_pinching_apart_zooms_in_and_together_zooms_out() -> void:
+	var sandbox := await _stopped_sandbox()
+	var mid := sandbox.view.global_position + sandbox.view.size / 2.0
+	_finger(sandbox, 0, mid + Vector2(-50, 0))
+	_finger(sandbox, 1, mid + Vector2(50, 0))
+	_drag_finger(sandbox, 1, mid + Vector2(150, 0), mid + Vector2(50, 0))
+	var zoomed := sandbox.view.camera.zoom
+	assert_float(zoomed).is_greater(1.5)
+	_drag_finger(sandbox, 1, mid + Vector2(60, 0), mid + Vector2(150, 0))
+	assert_float(sandbox.view.camera.zoom).is_less(zoomed)
+
+
+func test_a_pinch_never_ends_as_a_tap() -> void:
+	var sandbox := await _stopped_sandbox()
+	var me := sandbox.duel.active
+	var before := sandbox.plan_facing
+	var at := sandbox.view.layout().to_pixel(Hex.neighbor(me.hex, (me.facing + 2) % 6)) + sandbox.view.global_position
+	_finger(sandbox, 0, at)
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, true, at)  # the first finger's mouse twin
+	_finger(sandbox, 1, at + Vector2(80, 0))
+	_finger(sandbox, 1, at + Vector2(80, 0), false)
+	_finger(sandbox, 0, at, false)
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, false, at)
+	assert_int(sandbox.plan_facing).is_equal(before)
+
+
+func test_taps_outside_the_map_area_do_nothing() -> void:
+	var sandbox := await _stopped_sandbox()
+	var before := sandbox.plan_facing
+	var above := sandbox.view.global_position + Vector2(100, -30)
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, true, above)
+	_mouse(sandbox, MOUSE_BUTTON_LEFT, false, above)
+	assert_int(sandbox.plan_facing).is_equal(before)
