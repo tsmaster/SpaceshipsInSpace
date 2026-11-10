@@ -8,6 +8,9 @@ in `design.md`; references go in `docs/references.md`.
 - [ ] **Try an Android build.** This might be a game worth playing on a phone.
   First pass works on the author's Pixel 7, the target phone (debug APK, arm64,
   landscape).
+  Also checked on the author's Samsung Galaxy Tab S8+ (SM-X800, 2800x1752):
+  works. **Test on the tablet now and then**, as its larger, squarer screen can
+  show layout problems the phone hides.
   - Done:
     - Export preset (`export_presets.cfg`): installs with
       `adb install -r Build/Android/spaceships_in_space.apk`; build with
