@@ -10,3 +10,5 @@ reports/
 /reference_materials/*
 !/reference_materials/README.md
 !/reference_materials/.gdignore
+
+/Build/
