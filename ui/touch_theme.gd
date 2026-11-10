@@ -6,6 +6,8 @@ extends RefCounted
 
 const FONT_SIZE := 30
 const ITEM_PADDING := 16
+## Plain labels and buttons (the duel HUD and log).
+const DEFAULT_FONT_SIZE := 20
 
 
 ## True on Android, or on desktop when run with `-- --touch-ui` to try it.
@@ -17,4 +19,5 @@ static func make() -> Theme:
 	var theme := Theme.new()
 	theme.set_font_size(&"font_size", RetroLook.THEME_TYPE, FONT_SIZE)
 	theme.set_constant(&"item_padding", RetroLook.THEME_TYPE, ITEM_PADDING)
+	theme.default_font_size = DEFAULT_FONT_SIZE
 	return theme

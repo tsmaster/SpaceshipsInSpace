@@ -4,6 +4,8 @@ extends ScreenContext
 ## (red-orange). Your turn: pick a speed (Up/Down), click the hexes you fly
 ## through one at a time, Enter to go; at speed 0 Left/Right or a click turns you
 ## on the spot instead. Then click the enemy to fire, or Enter to hold fire. Backspace or right-click undoes a step. R restarts, Esc leaves.
+## With touch_controls (on Android) a column of buttons does all of that: tap a
+## hex or ship on the map, and use the buttons for speed, turning, undo, go.
 
 signal back_requested
 
@@ -11,12 +13,16 @@ const HINT_GREEN := Color(0.3, 1.0, 0.35, 0.75)
 const SAFE := Color(0.3, 1.0, 0.35)
 const STUNT := Color(1.0, 0.75, 0.2)
 const TARGET := Color(1.0, 0.3, 0.25)
+const TOUCH_COLUMN_WIDTH := 224
 
 ## Where battle logs are written (see BattleLogFile); empty turns logging off.
 var log_directory := "user://battle_logs"
 
 ## How many fixed asteroids to scatter (tests set 0 for open space).
 var asteroid_count := 6
+
+## Show the on-screen button column and the touch wording (tests may set it).
+var touch_controls := TouchTheme.wanted()
 
 ## Pause between the computer's move and its shot, so you can follow it.
 var enemy_delay := 0.7
@@ -31,6 +37,13 @@ var plan_steps: Array = []
 var plan_facing := 0
 
 var _hud: Label
+var _buttons: VBoxContainer
+var _slower: Button
+var _faster: Button
+var _turn_left: Button
+var _turn_right: Button
+var _undo: Button
+var _go: Button
 var _log: Label
 var _busy := false
 var _battle_log: BattleLogFile
@@ -49,7 +62,7 @@ func build() -> void:
 	screen.add_child(view)
 
 	var heading := Label.new()
-	heading.text = "Ship Duel    (Esc: back, R: restart)"
+	heading.text = "Ship Duel" if touch_controls else "Ship Duel    (Esc: back, R: restart)"
 	heading.position = Vector2(16, 12)
 	heading.add_theme_color_override("font_color", TitleContext.GREEN)
 	screen.add_child(heading)
@@ -71,7 +84,73 @@ func build() -> void:
 	_log.add_theme_color_override("font_color", Color(0.6, 0.75, 0.6, 0.85))
 	screen.add_child(_log)
 
+	if touch_controls:
+		_build_touch_controls()
+
 	_start_duel()
+
+
+## A column of big buttons down the right edge; the map and log keep clear of it.
+func _build_touch_controls() -> void:
+	_buttons = VBoxContainer.new()
+	_buttons.anchor_left = 1.0
+	_buttons.anchor_right = 1.0
+	_buttons.anchor_bottom = 1.0
+	_buttons.offset_left = -TOUCH_COLUMN_WIDTH + 12
+	_buttons.offset_right = -12
+	_buttons.offset_top = 88
+	_buttons.offset_bottom = -12
+	_buttons.add_theme_constant_override("separation", 8)
+	screen.add_child(_buttons)
+	_slower = _add_button("Slower", change_speed.bind(-1))
+	_faster = _add_button("Faster", change_speed.bind(1))
+	_turn_left = _add_button("Turn left", turn_in_place.bind(1))
+	_turn_right = _add_button("Turn right", turn_in_place.bind(-1))
+	_undo = _add_button("Undo", undo_step)
+	_go = _add_button("Go", go)
+	_add_button("Back", back_requested.emit)
+	view.extra_margin = Rect2(0, 40, -TOUCH_COLUMN_WIDTH, -60)
+	_log.offset_right = -TOUCH_COLUMN_WIDTH - 4
+	_log.offset_top = -132
+
+
+func _add_button(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE  # Enter must not press the last-tapped button
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 26)
+	button.add_theme_color_override("font_color", SAFE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_color", SAFE)
+	button.add_theme_color_override("font_disabled_color", SAFE.darkened(0.6))
+	button.add_theme_stylebox_override("normal", _button_style(SAFE.darkened(0.2), Color.BLACK))
+	button.add_theme_stylebox_override("hover", _button_style(SAFE.darkened(0.2), Color.BLACK))
+	button.add_theme_stylebox_override("pressed", _button_style(Color.WHITE, Color(0.1, 0.3, 0.12)))
+	button.add_theme_stylebox_override("disabled", _button_style(SAFE.darkened(0.7), Color.BLACK))
+	button.pressed.connect(action)
+	_buttons.add_child(button)
+	return button
+
+
+## Vector look: a thin bright outline on black, no fill to speak of.
+func _button_style(edge: Color, fill: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	return style
+
+
+## The Go button (or Enter): carry out the move, hold fire, or fight again.
+func go() -> void:
+	if duel.phase == DuelState.Phase.OVER:
+		_start_duel()
+	elif duel.phase == DuelState.Phase.MOVE:
+		confirm_move()
+	elif duel.phase == DuelState.Phase.FIRE:
+		hold_fire()
 
 
 func _start_duel() -> void:
@@ -237,6 +316,8 @@ func _pause() -> void:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed) or view.layout() == null:
 		return
+	if _buttons != null and _buttons.get_global_rect().has_point(event.position):
+		return  # a button tap is not a tap on the map
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		undo_step()
 	elif event.button_index == MOUSE_BUTTON_LEFT:
@@ -268,10 +349,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"ui_right"):
 		turn_in_place(-1)
 	elif event.is_action_pressed(&"ui_accept"):
-		if duel.phase == DuelState.Phase.MOVE:
-			confirm_move()
-		elif duel.phase == DuelState.Phase.FIRE:
-			hold_fire()
+		if duel.phase != DuelState.Phase.OVER:
+			go()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_BACKSPACE:
 			undo_step()
@@ -319,7 +398,34 @@ func _refresh() -> void:
 			trails.append({"hexes": duel.trails[ship], "color": SandboxView.TEAM_COLORS[ship.team % 2].darkened(0.2)})
 	view.trails = trails
 	_hud.text = _hud_text(player)
+	_refresh_buttons()
 	_log.text = "\n".join(duel.log_lines.slice(-5))
+
+
+func _refresh_buttons() -> void:
+	if _buttons == null:
+		return
+	var planning := _can_plan()
+	var can_slow := false
+	var can_speed := false
+	if planning and plan_steps.is_empty():
+		var options := duel.throttle_options(duel.active)
+		can_slow = plan_speed > options[0]
+		can_speed = plan_speed < options[-1]
+	_slower.disabled = not can_slow
+	_faster.disabled = not can_speed
+	_turn_left.disabled = not planning or plan_speed != 0
+	_turn_right.disabled = _turn_left.disabled
+	_undo.disabled = not planning or plan_steps.is_empty()
+	if duel.phase == DuelState.Phase.OVER:
+		_go.text = "Again"
+		_go.disabled = false
+	elif duel.phase == DuelState.Phase.FIRE and not _busy and duel.active.team == 0:
+		_go.text = "Hold fire"
+		_go.disabled = false
+	else:
+		_go.text = "Go"
+		_go.disabled = not planning or plan_steps.size() != plan_speed
 
 
 func _player_ship() -> SandboxState.Ship:
@@ -332,7 +438,7 @@ func _player_ship() -> SandboxState.Ship:
 func _hud_text(player: SandboxState.Ship) -> String:
 	if duel.phase == DuelState.Phase.OVER:
 		var verdict := "VICTORY" if duel.winner == 0 else ("DEFEAT" if duel.winner == 1 else "DRAW")
-		return "%s.  Press R to fight again, Esc to leave." % verdict
+		return "%s.  %s" % [verdict, _hint("Press R to fight again, Esc to leave.", "Tap Again to fight again, Back to leave.")]
 	var enemy: SandboxState.Ship = null
 	for s in sandbox.ships:
 		if s.team == 1:
@@ -348,14 +454,19 @@ func _hud_text(player: SandboxState.Ship) -> String:
 		for t in duel.targets_for(duel.active):
 			parts.append("%s %d%%" % [t.name, roundi(duel.hit_chance(duel.active, t) * 100.0)])
 		if duel.active.jammed:
-			return status + "Guns knocked out: no fire this turn. Enter: end turn"
+			return status + "Guns knocked out: no fire this turn. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
 		if parts.is_empty():
-			return status + "No target in range. Enter: end turn"
-		return status + "Click to fire (" + ", ".join(parts) + ").  Enter: hold fire"
+			return status + "No target in range. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
+		return status + _hint("Click to fire (", "Tap a target to fire (") + ", ".join(parts) + ").  " + _hint("Enter: hold fire", "Or tap Hold fire")
 	var info := duel.stunt_info(duel.active, plan_steps)
-	var text := status + "Speed %d%s (Up/Down, %d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position, facing %s (Left/Right or click a side to turn)" % DuelState.FACING_NAMES[plan_facing] if plan_speed == 0 else "", duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
+	var text := status + "Speed %d%s (%s%d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position, facing %s (%s)" % [DuelState.FACING_NAMES[plan_facing], _hint("Left/Right or click a side to turn", "Turn left/right or tap a side")] if plan_speed == 0 else "", _hint("Up/Down, ", ""), duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
 	if info["extra"] > 0:
 		text += "\nSTUNT: pilot check d10+%d vs %d, %d%% chance of trouble" % [duel.active.skill, info["difficulty"], roundi(info["fail_chance"] * 100.0)]
 	elif plan_steps.size() == plan_speed:
-		text += "\nEnter: go"
+		text += "\n" + _hint("Enter: go", "Tap Go")
 	return text
+
+
+## Wording for the keyboard and mouse, or for the touch screen.
+func _hint(desktop: String, touch: String) -> String:
+	return touch if touch_controls else desktop

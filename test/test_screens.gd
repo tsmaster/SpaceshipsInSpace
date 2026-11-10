@@ -363,3 +363,92 @@ func test_turning_in_place_is_ignored_above_speed_zero() -> void:
 	var before := sandbox.plan_facing
 	sandbox.turn_in_place(2)
 	assert_int(sandbox.plan_facing).is_equal(before)
+
+
+# -- Touch controls ---------------------------------------------------------
+
+
+func _touch_sandbox() -> SandboxContext:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
+	sandbox.enemy_delay = 0.0
+	sandbox.touch_controls = true
+	await parent.replace_child(sandbox)
+	return sandbox
+
+
+func test_touch_buttons_exist_only_when_asked_for() -> void:
+	var plain := SandboxContext.new()
+	plain.touch_controls = false
+	plain.log_directory = ""
+	plain.asteroid_count = 0
+	await parent.replace_child(plain)
+	assert_object(plain._buttons).is_null()
+	var touch := await _touch_sandbox()
+	assert_object(touch._buttons).is_not_null()
+	assert_int(touch._buttons.get_child_count()).is_equal(7)
+
+
+func test_touch_go_is_disabled_until_the_move_is_planned() -> void:
+	var sandbox := await _touch_sandbox()
+	if sandbox.plan_speed == 0:
+		sandbox.change_speed(1)
+	assert_bool(sandbox._go.disabled).is_true()
+	for i in sandbox.plan_speed:
+		var end := sandbox.plan_end()
+		sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))
+	assert_bool(sandbox._go.disabled).is_false()
+	assert_bool(sandbox._undo.disabled).is_false()
+	assert_bool(sandbox._slower.disabled).is_true()  # hexes chosen: speed is locked
+
+
+func test_touch_go_flies_then_holds_fire() -> void:
+	var sandbox := await _touch_sandbox()
+	if sandbox.plan_speed == 0:
+		sandbox.change_speed(1)
+	for i in sandbox.plan_speed:
+		var end := sandbox.plan_end()
+		sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))
+	sandbox.go()
+	assert_int(sandbox.duel.phase).is_equal(DuelState.Phase.FIRE)
+	assert_str(sandbox._go.text).is_equal("Hold fire")
+	sandbox.go()
+	assert_str(sandbox._go.text).is_equal("Go")
+
+
+func test_touch_turn_buttons_work_only_at_speed_zero() -> void:
+	var sandbox := await _touch_sandbox()
+	sandbox.duel.active.throttle = 0  # a stopped ship, as if it had slowed over turns
+	sandbox._begin_plan()
+	assert_bool(sandbox._turn_left.disabled).is_false()
+	var before := sandbox.plan_facing
+	sandbox._turn_left.pressed.emit()
+	assert_int(sandbox.plan_facing).is_equal(posmod(before + 1, 6))
+	sandbox.change_speed(1)
+	assert_bool(sandbox._turn_left.disabled).is_true()
+
+
+func test_touch_tapping_a_button_does_not_turn_the_ship() -> void:
+	var sandbox := await _touch_sandbox()
+	sandbox.duel.active.throttle = 0  # a stopped ship, as if it had slowed over turns
+	sandbox._begin_plan()
+	await get_tree().process_frame
+	var before := sandbox.plan_facing
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = sandbox._buttons.get_global_rect().get_center()
+	sandbox._input(tap)
+	assert_int(sandbox.plan_facing).is_equal(before)
+
+
+func test_touch_map_keeps_clear_of_the_buttons() -> void:
+	var sandbox := await _touch_sandbox()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var map_right := 0.0
+	for h in sandbox.sandbox.map.cells():
+		map_right = maxf(map_right, sandbox.view.layout().to_pixel(h).x + sandbox.view.layout().size)
+	map_right += sandbox.view.global_position.x
+	assert_float(map_right).is_less(sandbox._buttons.get_global_rect().position.x)

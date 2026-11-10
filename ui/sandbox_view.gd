@@ -17,6 +17,14 @@ var state: SandboxState:
 		state = value
 		queue_redraw()
 
+## Extra space to keep free, on top of MARGIN, in the same form (position = left
+## and top, size = minus the total taken from the width and height). The touch
+## layout uses it to make room for its buttons.
+var extra_margin := Rect2():
+	set(value):
+		extra_margin = value
+		queue_redraw()
+
 ## Drawn over the map by the screen: hexes to outline ({hex, color}) and the
 ## recent moves of ships ({hexes: Array[Vector2i], color}).
 var marks: Array = []:
@@ -101,7 +109,7 @@ func layout() -> HexLayout:
 func _draw() -> void:
 	if state == null:
 		return
-	var rect := Rect2(MARGIN.position, size + MARGIN.size)
+	var rect := Rect2(MARGIN.position + extra_margin.position, size + MARGIN.size + extra_margin.size)
 	_layout = HexLayout.fit(state.map, rect)
 	for h in state.map.cells():
 		draw_polyline(_closed(_layout.corners(h)), GRID_BLUE, 1.5, true)
