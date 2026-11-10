@@ -2,8 +2,8 @@ class_name SandboxContext
 extends ScreenContext
 ## The ship combat sandbox, now a duel: you (green) against a computer pilot
 ## (red-orange). Your turn: pick a speed (Up/Down), click the hexes you fly
-## through one at a time, Enter to go; then click the enemy to fire, or Enter
-## to hold fire. Backspace or right-click undoes a step. R restarts, Esc leaves.
+## through one at a time, Enter to go; at speed 0 Left/Right or a click turns you
+## on the spot instead. Then click the enemy to fire, or Enter to hold fire. Backspace or right-click undoes a step. R restarts, Esc leaves.
 
 signal back_requested
 
@@ -27,6 +27,8 @@ var duel: DuelState
 var view: SandboxView
 var plan_speed := 0
 var plan_steps: Array = []
+## At speed 0 a ship may turn in place to any facing; the one chosen so far.
+var plan_facing := 0
 
 var _hud: Label
 var _log: Label
@@ -115,6 +117,7 @@ func _exit_tree() -> void:
 func _begin_plan() -> void:
 	plan_steps = []
 	plan_speed = duel.active.throttle if duel.active != null else 0
+	plan_facing = duel.active.facing if duel.active != null else 0
 	var options := duel.throttle_options(duel.active)
 	plan_speed = clampi(plan_speed, options[0], options[-1])
 	_refresh()
@@ -127,6 +130,19 @@ func change_speed(delta: int) -> void:
 	var options := duel.throttle_options(duel.active)
 	plan_speed = clampi(plan_speed + delta, options[0], options[-1])
 	_refresh()
+
+
+## Choose the facing for a turn in place (only at speed 0): 0..5.
+func set_plan_facing(facing: int) -> void:
+	if not _can_plan() or plan_speed != 0:
+		return
+	plan_facing = posmod(facing, 6)
+	_refresh()
+
+
+## Swing the planned facing: positive steps turn left, negative turn right.
+func turn_in_place(steps: int) -> void:
+	set_plan_facing(plan_facing + steps)
 
 
 ## Where the plan currently ends: hex and facing.
@@ -159,7 +175,7 @@ func undo_step() -> void:
 func confirm_move() -> bool:
 	if not _can_plan() or plan_steps.size() != plan_speed:
 		return false
-	var ok := duel.execute_move(plan_steps, plan_speed)
+	var ok := duel.execute_move(plan_steps, plan_speed, plan_facing if plan_speed == 0 else -1)
 	plan_steps = []
 	_refresh()
 	return ok
@@ -233,6 +249,8 @@ func click_hex(hex: Vector2i) -> void:
 		var target := sandbox.ship_at(hex)
 		if target != null:
 			fire_at(target)
+	elif plan_speed == 0 and _can_plan() and hex != duel.active.hex:
+		set_plan_facing(Hex.facing_toward(duel.active.hex, hex))
 	else:
 		add_step(hex)
 
@@ -245,6 +263,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		change_speed(1)
 	elif event.is_action_pressed(&"ui_down"):
 		change_speed(-1)
+	elif event.is_action_pressed(&"ui_left"):
+		turn_in_place(1)
+	elif event.is_action_pressed(&"ui_right"):
+		turn_in_place(-1)
 	elif event.is_action_pressed(&"ui_accept"):
 		if duel.phase == DuelState.Phase.MOVE:
 			confirm_move()
@@ -267,6 +289,9 @@ func _refresh() -> void:
 	if duel.phase == DuelState.Phase.MOVE and _can_plan():
 		var end := plan_end()
 		var turns := duel.count_turns(plan_steps)
+		if plan_speed == 0:  # a turn in place: outline the six facings
+			for f in range(6):
+				marks.append({"hex": Hex.neighbor(duel.active.hex, f), "color": Color.WHITE if f == plan_facing else SAFE.darkened(0.35)})
 		if plan_steps.size() < plan_speed:
 			for opt in duel.step_options(duel.active, end["hex"], end["facing"]):
 				var over: bool = turns + (1 if opt["turned"] else 0) > duel.active.turn_budget
@@ -275,6 +300,8 @@ func _refresh() -> void:
 		for t in duel.targets_for(duel.active):
 			marks.append({"hex": t.hex, "color": TARGET})
 	view.marks = marks
+	view.preview_ship = duel.active if _can_plan() and plan_speed == 0 else null
+	view.preview_facing = plan_facing
 	var ghosts := []
 	for f in duel.asteroid_forecast():
 		if not f["leaves"]:
@@ -326,7 +353,7 @@ func _hud_text(player: SandboxState.Ship) -> String:
 			return status + "No target in range. Enter: end turn"
 		return status + "Click to fire (" + ", ".join(parts) + ").  Enter: hold fire"
 	var info := duel.stunt_info(duel.active, plan_steps)
-	var text := status + "Speed %d%s (Up/Down, %d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position" if plan_speed == 0 else "", duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
+	var text := status + "Speed %d%s (Up/Down, %d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position, facing %s (Left/Right or click a side to turn)" % DuelState.FACING_NAMES[plan_facing] if plan_speed == 0 else "", duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
 	if info["extra"] > 0:
 		text += "\nSTUNT: pilot check d10+%d vs %d, %d%% chance of trouble" % [duel.active.skill, info["difficulty"], roundi(info["fail_chance"] * 100.0)]
 	elif plan_steps.size() == plan_speed:

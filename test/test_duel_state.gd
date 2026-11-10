@@ -298,3 +298,70 @@ func test_the_computer_sometimes_holds_position() -> void:
 			guard += 1
 		holds += d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "move" and e["speed"] == 0).size()
 	assert_int(holds).is_greater(0)
+
+
+func test_a_stopped_ship_can_turn_in_place_to_any_facing() -> void:
+	me.throttle = 1
+	for f in range(6):
+		var d := DuelState.make_default(7, 0)
+		d.active.throttle = 1
+		assert_bool(d.execute_move([], 0, f)).is_true()
+		assert_int(d.active.facing).is_equal(f)
+		assert_int(d.active.throttle).is_equal(0)
+		assert_int(d.phase).is_equal(DuelState.Phase.FIRE)
+
+
+func test_turning_in_place_is_free() -> void:
+	me.throttle = 0
+	var start := me.hex
+	assert_bool(duel.execute_move([], 0, 3)).is_true()
+	assert_vector(me.hex).is_equal(start)
+	assert_int(me.strain).is_equal(0)
+	var kinds := duel.events.map(func(e: Dictionary) -> String: return e["type"])
+	assert_bool(kinds.has("stunt_check")).is_false()
+	assert_bool(kinds.has("hazard")).is_false()
+
+
+func test_turning_in_place_needs_speed_zero_and_a_real_facing() -> void:
+	me.throttle = 2
+	assert_bool(duel.execute_move(_straight(me, 2), 2, 3)).is_false()
+	assert_int(me.facing).is_equal(0)
+	me.throttle = 1
+	assert_bool(duel.execute_move([], 0, 6)).is_false()
+	assert_bool(duel.execute_move([], 0, -2)).is_false()
+	assert_int(duel.phase).is_equal(DuelState.Phase.MOVE)
+
+
+func test_not_turning_keeps_the_facing() -> void:
+	me.throttle = 1
+	me.facing = 4
+	assert_bool(duel.execute_move([], 0)).is_true()
+	assert_int(me.facing).is_equal(4)
+
+
+func test_a_turn_in_place_is_logged_and_replays() -> void:
+	# Slow down through legal moves (3 -> 2 -> 1 -> 0), the computer holding.
+	for speed in [2, 1]:
+		assert_bool(duel.execute_move(_straight(me, speed), speed)).is_true()
+		duel.skip_fire()
+		duel.hold_position()
+		duel.skip_fire()
+	assert_bool(duel.execute_move([], 0, 2)).is_true()
+	var move: Dictionary = duel.events.filter(func(e: Dictionary) -> bool: return e["type"] == "move").back()
+	assert_int(move["turn_to"]).is_equal(2)
+	duel.skip_fire()
+	var replayed := BattleReplay.run(duel.events)
+	assert_object(replayed).is_not_null()
+	assert_int(replayed.world.ships[0].facing).is_equal(2)
+	assert_array(replayed.events).is_equal(duel.events)
+
+
+func test_the_computer_turns_in_place_to_face_you() -> void:
+	foe.max_speed = 0
+	foe.min_speed = 0
+	foe.throttle = 0
+	foe.facing = 0
+	me.hex = foe.hex + Vector2i(-3, 3)  # southwest of the computer's ship
+	var plan := duel.ai_plan(foe)
+	assert_int(plan["speed"]).is_equal(0)
+	assert_int(plan["turn_to"]).is_equal(Hex.facing_toward(foe.hex, me.hex))

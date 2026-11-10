@@ -29,6 +29,9 @@ const HAZARDS := [
 	"guns knocked out (no fire this turn)",
 ]
 ## Pilot check: d10 + skill must reach BASE + PER_EXTRA_TURN * extra turns.
+## Compass names of the six facings, in facing order (see Hex.DIRECTIONS).
+const FACING_NAMES := ["East", "Northeast", "Northwest", "West", "Southwest", "Southeast"]
+
 const CHECK_BASE := 5
 const CHECK_PER_EXTRA_TURN := 2
 ## One hazard per this many points of shortfall (rounded up).
@@ -173,8 +176,12 @@ func is_valid_move(ship: SandboxState.Ship, steps: Array, speed: int) -> bool:
 
 ## Carries out a move (see is_valid_move). Returns false if it was not legal.
 ## Rolls the pilot check for stunts and applies hazards. Moves to FIRE.
-func execute_move(steps: Array, speed: int) -> bool:
+## A ship at speed 0 may also turn in place to any facing (`turn_to`, 0..5; -1
+## keeps its facing). That is free: no turn budget, no pilot check.
+func execute_move(steps: Array, speed: int, turn_to := -1) -> bool:
 	if phase != Phase.MOVE or not is_valid_move(active, steps, speed):
+		return false
+	if turn_to != -1 and (speed != 0 or turn_to < 0 or turn_to > 5):
 		return false
 	var ship := active
 	var info := stunt_info(ship, steps)
@@ -184,18 +191,22 @@ func execute_move(steps: Array, speed: int) -> bool:
 	for st in steps:
 		trail.append(st["hex"])
 	trails[ship] = trail
-	if not steps.is_empty():  # speed 0: the ship holds its hex and facing
+	if not steps.is_empty():  # speed 0: the ship holds its hex
 		ship.hex = steps[steps.size() - 1]["hex"]
 		ship.facing = steps[steps.size() - 1]["facing"]
+	elif turn_to >= 0:
+		ship.facing = turn_to
 	ship.throttle = speed
-	if speed == 0:
+	if speed == 0 and turn_to >= 0 and turn_to != start_facing:
+		_log("%s holds position and swings to face %s." % [ship.name, FACING_NAMES[turn_to]])
+	elif speed == 0:
 		_log("%s holds position at speed 0." % ship.name)
 	else:
 		_log("%s moves %d, %d turn(s)." % [ship.name, speed, info["turns"]])
 	var path := []
 	for st in steps:
 		path.append([st["hex"].x, st["hex"].y, st["facing"]])
-	_event("move", {"ship": ship.name, "from": _h(trail[0]), "from_facing": start_facing, "speed": speed, "path": path, "turns": info["turns"], "budget": ship.turn_budget, "extra": info["extra"]})
+	_event("move", {"ship": ship.name, "from": _h(trail[0]), "from_facing": start_facing, "speed": speed, "turn_to": turn_to, "path": path, "turns": info["turns"], "budget": ship.turn_budget, "extra": info["extra"]})
 	if info["extra"] > 0:
 		_resolve_stunt(ship, info)
 	_event("move_result", {"ship": ship.name, "hex": _h(ship.hex), "facing": ship.facing, "hp": ship.hp, "strain": ship.strain, "jammed": ship.jammed})
@@ -558,21 +569,30 @@ func abandon(reason: String) -> void:
 # -- The computer opponent --------------------------------------------------
 
 
-## Best safe move for the active ship: {speed, steps}. Speed 0 (no steps) holds
-## position; speed -1 means no legal move at all (boxed in).
+## Best safe move for the active ship: {speed, steps, turn_to}. Speed 0 (no
+## steps) holds position, and `turn_to` is the facing it swings to; speed -1
+## means no legal move at all (boxed in).
 ## It closes to about 3 hexes from the nearest enemy and prefers to face it.
 func ai_plan(ship: SandboxState.Ship) -> Dictionary:
 	var foe := _nearest_enemy(ship)
-	var best := {"speed": -1, "steps": []}  # speed -1: no legal move at all
+	var best := {"speed": -1, "steps": [], "turn_to": -1}  # speed -1: no legal move at all
 	var rock_hexes := {}  # hexes a rock enters this round
 	for f in asteroid_forecast():
 		rock_hexes[f["to"]] = true
 	var best_score := -INF
 	for speed in throttle_options(ship):
-		for steps in _paths(ship, ship.hex, ship.facing, speed, []):
-			if count_turns(steps) > ship.turn_budget:
-				continue
-			var last: Dictionary = {"hex": ship.hex, "facing": ship.facing}
+		# Candidate moves: a stopped ship can face any way; otherwise the legal paths.
+		var candidates: Array[Dictionary] = []
+		if speed == 0:
+			for f in range(6):
+				candidates.append({"steps": [], "turn_to": f})
+		else:
+			for path in _paths(ship, ship.hex, ship.facing, speed, []):
+				if count_turns(path) <= ship.turn_budget:
+					candidates.append({"steps": path, "turn_to": -1})
+		for cand in candidates:
+			var steps: Array = cand["steps"]
+			var last: Dictionary = {"hex": ship.hex, "facing": cand["turn_to"] if cand["turn_to"] >= 0 else ship.facing}
 			if not steps.is_empty():
 				last = steps[steps.size() - 1]
 			var score := 0.0
@@ -587,7 +607,7 @@ func ai_plan(ship: SandboxState.Ship) -> Dictionary:
 				score -= 4.0
 			if score > best_score:
 				best_score = score
-				best = {"speed": speed, "steps": steps}
+				best = {"speed": speed, "steps": steps, "turn_to": cand["turn_to"]}
 	return best
 
 
@@ -612,7 +632,7 @@ func _nearest_enemy(ship: SandboxState.Ship) -> SandboxState.Ship:
 ## Moves the active (computer) ship. Fire is separate so the screen can pause.
 func ai_move() -> void:
 	var plan := ai_plan(active)
-	if plan["speed"] < 0 or not execute_move(plan["steps"], plan["speed"]):
+	if plan["speed"] < 0 or not execute_move(plan["steps"], plan["speed"], plan["turn_to"]):
 		hold_position()
 
 

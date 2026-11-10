@@ -35,6 +35,16 @@ var ghosts: Array = []:
 		ghosts = value
 		queue_redraw()
 
+## A ship drawn as if facing `preview_facing`, for planning a turn in place.
+var preview_ship: SandboxState.Ship:
+	set(value):
+		preview_ship = value
+		queue_redraw()
+var preview_facing := 0:
+	set(value):
+		preview_facing = value
+		queue_redraw()
+
 const SLIDE_SECONDS := 0.5
 
 var _layout: HexLayout
@@ -126,7 +136,7 @@ func _draw() -> void:
 func _draw_ship(ship: SandboxState.Ship) -> void:
 	var color: Color = TEAM_COLORS[ship.team % TEAM_COLORS.size()]
 	var center := _center(ship, ship.hex)
-	var angle := Hex.facing_angle(ship.facing)
+	var angle := Hex.facing_angle(preview_facing if ship == preview_ship else ship.facing)
 	var scale := _layout.size * 0.62
 	for line in VectorShapes.place(VectorShapes.HULLS[ship.hull], center, angle, scale):
 		_glow(line, color)

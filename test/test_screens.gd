@@ -329,3 +329,37 @@ func test_duel_player_can_hold_position_at_speed_zero() -> void:
 	assert_bool(sandbox.confirm_move()).is_true()
 	assert_object(me.hex).is_equal(start)
 	assert_int(me.throttle).is_equal(0)
+
+
+func test_duel_player_can_turn_in_place_at_speed_zero() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
+	sandbox.enemy_delay = 0.0
+	await parent.replace_child(sandbox)
+	var me := sandbox.duel.active
+	me.throttle = 1
+	sandbox._begin_plan()
+	sandbox.change_speed(-1)
+	assert_int(sandbox.plan_speed).is_equal(0)
+	assert_int(sandbox.plan_facing).is_equal(me.facing)
+	sandbox.turn_in_place(1)
+	assert_int(sandbox.plan_facing).is_equal(Hex.rotate_facing(me.facing, 1))
+	# Clicking a side picks that facing.
+	sandbox.click_hex(Hex.neighbor(me.hex, 4))
+	assert_int(sandbox.plan_facing).is_equal(4)
+	assert_bool(sandbox.confirm_move()).is_true()
+	assert_int(me.facing).is_equal(4)
+	assert_int(me.throttle).is_equal(0)
+
+
+func test_turning_in_place_is_ignored_above_speed_zero() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
+	await parent.replace_child(sandbox)
+	var me := sandbox.duel.active
+	assert_bool(sandbox.plan_speed > 0).is_true()
+	var before := sandbox.plan_facing
+	sandbox.turn_in_place(2)
+	assert_int(sandbox.plan_facing).is_equal(before)

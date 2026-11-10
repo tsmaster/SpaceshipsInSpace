@@ -16,7 +16,7 @@ static func run(events: Array[Dictionary]) -> DuelState:
 					return null
 				d = DuelState.make_default(int(e["seed"]), int(e.get("asteroid_count", 6)))
 			"move":
-				if d == null or not d.execute_move(_steps(e), int(e["speed"])):
+				if d == null or not d.execute_move(_steps(e), int(e["speed"]), int(e.get("turn_to", -1))):
 					return null
 			"fire":
 				var target := _ship(d, e["target"])

@@ -29,7 +29,8 @@ def show(path):
             print(f"{head}START seed={e['seed']} rules=v{e['rules_version']}: {ships}")
         elif t == "move":
             path_txt = " ".join(hx(p) for p in e["path"])
-            print(f"{head}{who} moves {hx(e['from'])} -> {path_txt} speed {e['speed']}, turns {e['turns']}/{e['budget']}")
+            turn = f", turns in place to facing {e['turn_to']}" if e.get("turn_to", -1) >= 0 else ""
+            print(f"{head}{who} moves {hx(e['from'])} -> {path_txt} speed {e['speed']}, turns {e['turns']}/{e['budget']}{turn}")
         elif t == "stunt_check":
             print(f"{head}  stunt check d10={e['roll']} +skill {e['skill']} = {e['total']} vs {e['difficulty']}: {e['hazards']} hazard(s)")
         elif t == "hazard":
