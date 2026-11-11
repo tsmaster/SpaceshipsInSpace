@@ -3,6 +3,9 @@ extends RefCounted
 ## Rebuilds a battle from its logged events, to check a log is complete and to
 ## step through what happened. It re-applies each recorded move, shot and held
 ## fire to a fresh DuelState with the same seed, so the dice come out the same.
+## It starts from the default one-on-one setup, so battles with more ships cannot
+## be replayed until the setup is rebuilt from the log's start event (two-on-two,
+## step 3 of the build order in design.md).
 
 
 ## Returns the replayed DuelState, or null if the log cannot be replayed (no
@@ -24,6 +27,9 @@ static func run(events: Array[Dictionary]) -> DuelState:
 					return null
 			"hold_fire":
 				if d == null or not d.skip_fire():
+					return null
+			"activate":
+				if d == null or not d.activate(_ship(d, e["ship"])):
 					return null
 			"hold_position":
 				if d == null or d.phase != DuelState.Phase.MOVE:

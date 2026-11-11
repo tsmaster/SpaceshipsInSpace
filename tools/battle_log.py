@@ -42,6 +42,8 @@ def show(path):
             print(f"{head}{who} fires at {e['target']} range {e['distance']} d10={e['roll']} need {e['need']} tail+{e['tail_bonus']}: {result}")
         elif t == "side_start":
             print(f"{head}-- " + ", ".join(f"{s['name']} {hx(s['hex'])} f{s['facing']} hp{s['hp']}" for s in e["ships"]))
+        elif t == "activate":
+            print(f"{head}-> {who} takes the next activation")
         elif t in ("hold_fire", "hold_position", "destroyed", "wobble"):
             print(f"{head}{t.replace('_', ' ')} {who}")
         elif t in ("battle_end", "battle_abandoned"):

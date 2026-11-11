@@ -174,7 +174,8 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       the rocks already respect.
     - **Log and replay:** each activation records an `activate` event naming
       the ship, so a replay can reproduce the player's chosen order;
-      `RULES_VERSION` goes to 9 when this lands.
+      `RULES_VERSION` goes to 9 when the setup or the computer's ordering changes
+      (steps 2 and 3); step 1 only adds an event, so old logs still replay.
     - **Build order:** (1) the duel state: an `activate` call and its event,
       with tests on a four-ship world; (2) the computer: ship order, shared
       target, tests that complete battles replay exactly; (3) data and setup

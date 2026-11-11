@@ -98,6 +98,42 @@ static func make_default(p_seed := 1, asteroid_count := 6) -> DuelState:
 	return d
 
 
+# -- Choosing who acts ------------------------------------------------------
+#
+# On its side's turn every living ship acts once, move then fire, one ship at a
+# time (design.md 3.1, two-on-two). The side's player picks the order; until a
+# choice is made the first ship that has not yet acted is the active one.
+
+
+## The active side's living ships that have not yet acted this turn, in the
+## order they would go by default. The active ship is among them.
+func unacted() -> Array[SandboxState.Ship]:
+	return _queue.duplicate()
+
+
+## True if `ship` is on the active side and has already finished its activation.
+func has_acted(ship: SandboxState.Ship) -> bool:
+	return ship.alive and ship.team == side and not _queue.has(ship) and phase != Phase.OVER
+
+
+## True if `ship` may be made the active one: it is on the active side, has not
+## acted, and the active ship has not yet moved (once it has, its fire step comes
+## before anyone else can be chosen).
+func can_activate(ship: SandboxState.Ship) -> bool:
+	return phase == Phase.MOVE and ship != null and ship.alive and _queue.has(ship)
+
+
+## Make `ship` the one that acts next. Returns false if that is not allowed.
+## Choosing the ship that is already active changes nothing and logs nothing.
+func activate(ship: SandboxState.Ship) -> bool:
+	if not can_activate(ship):
+		return false
+	if ship != active:
+		active = ship
+		_event("activate", {"ship": ship.name})
+	return true
+
+
 # -- Movement ---------------------------------------------------------------
 
 

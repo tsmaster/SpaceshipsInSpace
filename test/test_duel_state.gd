@@ -365,3 +365,129 @@ func test_the_computer_turns_in_place_to_face_you() -> void:
 	var plan := duel.ai_plan(foe)
 	assert_int(plan["speed"]).is_equal(0)
 	assert_int(plan["turn_to"]).is_equal(Hex.facing_toward(foe.hex, me.hex))
+
+
+# -- Two-on-two: choosing who acts ------------------------------------------
+
+
+## The default duel plus a second ship on each side (copies of the first), as a
+## four-ship world. Ships: 0 and 2 are the player's, 1 and 3 the computer's.
+func _four_ships() -> DuelState:
+	var d := DuelState.make_default(11, 0)
+	var stats := SandboxState.load_ship_stats()
+	var wing := SandboxState.Ship.new("Starling II", 0, "arrow", d.world.ships[0].hex + Vector2i(0, 2), 0)
+	var rival := SandboxState.Ship.new("Corsair II", 1, "wedge", d.world.ships[1].hex + Vector2i(0, 2), 3)
+	wing.apply_stats(stats.get("Starling", {}))
+	rival.apply_stats(stats.get("Corsair", {}))
+	d.world.ships.append(wing)
+	d.world.ships.append(rival)
+	d._begin_side(0)
+	return d
+
+
+func _fly_and_hold(d: DuelState) -> void:
+	var ship := d.active
+	var speed := d.throttle_options(ship)[0]
+	assert_bool(d.execute_move(_straight(ship, speed), speed)).is_true()
+	assert_bool(d.skip_fire()).is_true()
+
+
+func test_a_side_starts_with_all_its_living_ships_waiting() -> void:
+	var d := _four_ships()
+	assert_array(d.unacted()).is_equal([d.world.ships[0], d.world.ships[2]])
+	assert_object(d.active).is_same(d.world.ships[0])
+	assert_bool(d.has_acted(d.world.ships[0])).is_false()
+
+
+func test_the_player_may_choose_the_other_ship_first() -> void:
+	var d := _four_ships()
+	var second: SandboxState.Ship = d.world.ships[2]
+	assert_bool(d.can_activate(second)).is_true()
+	assert_bool(d.activate(second)).is_true()
+	assert_object(d.active).is_same(second)
+	assert_str(d.events[-1]["type"]).is_equal("activate")
+	assert_str(d.events[-1]["ship"]).is_equal("Starling II")
+
+
+func test_choosing_the_active_ship_again_changes_nothing() -> void:
+	var d := _four_ships()
+	var count := d.events.size()
+	assert_bool(d.activate(d.active)).is_true()
+	assert_int(d.events.size()).is_equal(count)
+
+
+func test_you_may_change_your_mind_before_moving() -> void:
+	var d := _four_ships()
+	d.activate(d.world.ships[2])
+	assert_bool(d.activate(d.world.ships[0])).is_true()
+	assert_object(d.active).is_same(d.world.ships[0])
+
+
+func test_the_chosen_ship_acts_and_then_the_other_follows() -> void:
+	var d := _four_ships()
+	var first: SandboxState.Ship = d.world.ships[2]
+	var other: SandboxState.Ship = d.world.ships[0]
+	d.activate(first)
+	_fly_and_hold(d)
+	assert_bool(d.has_acted(first)).is_true()
+	assert_bool(d.has_acted(other)).is_false()
+	assert_object(d.active).is_same(other)
+	assert_int(d.phase).is_equal(DuelState.Phase.MOVE)
+	assert_int(d.side).is_equal(0)
+
+
+func test_after_both_have_acted_the_other_side_goes() -> void:
+	var d := _four_ships()
+	d.activate(d.world.ships[2])
+	_fly_and_hold(d)
+	_fly_and_hold(d)
+	assert_int(d.side).is_equal(1)
+	assert_array(d.unacted()).is_equal([d.world.ships[1], d.world.ships[3]])
+	assert_bool(d.has_acted(d.world.ships[0])).is_false()  # not their turn now
+
+
+func test_no_switching_once_the_active_ship_has_moved() -> void:
+	var d := _four_ships()
+	var ship := d.active
+	var speed := d.throttle_options(ship)[0]
+	d.execute_move(_straight(ship, speed), speed)
+	assert_int(d.phase).is_equal(DuelState.Phase.FIRE)
+	assert_bool(d.can_activate(d.world.ships[2])).is_false()
+	assert_bool(d.activate(d.world.ships[2])).is_false()
+	assert_object(d.active).is_same(ship)
+
+
+func test_you_cannot_pick_a_ship_that_has_acted_or_belongs_to_the_enemy() -> void:
+	var d := _four_ships()
+	var first := d.active
+	_fly_and_hold(d)
+	assert_bool(d.can_activate(first)).is_false()  # already acted
+	assert_bool(d.can_activate(d.world.ships[1])).is_false()  # enemy ship
+	assert_bool(d.activate(d.world.ships[1])).is_false()
+
+
+func test_a_destroyed_ship_cannot_be_chosen_and_does_not_act() -> void:
+	var d := _four_ships()
+	var lost: SandboxState.Ship = d.world.ships[2]
+	lost.alive = false
+	lost.hp = 0
+	assert_bool(d.can_activate(lost)).is_false()
+	_fly_and_hold(d)
+	assert_int(d.side).is_equal(1)  # the only living ship has acted
+
+
+func test_a_ship_lost_before_its_turn_is_skipped_for_the_rest_of_the_side() -> void:
+	var d := _four_ships()
+	d.activate(d.world.ships[0])
+	var ship := d.active
+	var speed := d.throttle_options(ship)[0]
+	d.execute_move(_straight(ship, speed), speed)
+	d.world.ships[2].alive = false  # shot down by the enemy's reply elsewhere
+	d.skip_fire()
+	assert_int(d.side).is_equal(1)
+
+
+func test_a_duel_with_one_ship_each_is_unchanged() -> void:
+	assert_array(duel.unacted()).is_equal([me])
+	assert_bool(duel.activate(me)).is_true()
+	assert_bool(duel.activate(foe)).is_false()
