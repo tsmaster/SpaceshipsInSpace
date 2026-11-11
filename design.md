@@ -127,6 +127,82 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       preferred range and swings to face you), against about 5% before turning
       in place; a small scoring penalty for stopping is an easy tune if it feels
       passive.
+  - **Two-on-two (planned; rules written before building).** The author chose:
+    the player commands both ships on one side and the computer commands both on
+    the other. Whole sides still alternate; what changes is what happens inside a
+    side's turn.
+    - **Activations:** on its side's turn every living ship takes exactly one
+      activation: it moves, then fires (or holds fire), and only then does the
+      next ship go. No interleaving of two ships' moves and shots. A ship
+      destroyed before its turn simply does not act. The engine already works
+      this way with a queue per side; what is new is that the player picks the
+      order instead of it being fixed.
+    - **Order matters, so it is a decision:** the ship that goes first can
+      vacate a hex its partner wants, or take the exposed position and shoot
+      before its partner commits. Friendly ships block hexes like any ship (no passing
+      through), and ships still do not block line of sight, so there is no
+      friendly fire and no need for a shot-blocking rule.
+    - **Choosing who acts:** the first unacted ship is selected at the start of
+      the turn; you may switch to another unacted ship until the selected one
+      has carried out its move. After its move, that ship's fire step (or
+      holding fire) finishes before anyone else can be chosen. With one ship
+      left, it is selected automatically. Controls: click or tap one of your
+      ships (Tab on a keyboard); ships that have acted are drawn dimmer. The
+      HUD names the selected ship and how many have yet to act.
+    - **Computer side:** it acts one ship at a time with the same planner as the
+      duel (`ai_plan`), choosing the order itself: the ship nearest an enemy
+      first, so the exposed ship's shots land before its partner repositions.
+      Because activations are sequential, the second ship plans against the
+      first one's real new position, so the two never fight over a hex and the
+      planner needs no joint search. One small addition: both ships prefer the
+      same target (the enemy with the lowest hull, ties by distance) so their
+      shots concentrate. Anything beyond that, such as keeping the pair from
+      blocking each other's lines, waits until play shows a need.
+    - **Rocks and rounds:** unchanged. A round is both sides' full turns; rocks
+      drift once the second side has finished. Each ship still checks the
+      forecast for its own destination hex.
+    - **Winning:** the last side with a living ship. Losing one ship halves
+      that side's firepower and leaves the survivor alone, which is the swing
+      the mode is about.
+    - **Initiative:** side 0 still acts first each round. Whether that is
+      worth a rule (Q6) is something this mode will show.
+    - **Setup:** two ships per side; the first pair are the Starling and the
+      Corsair, plus two more entries in `data/ships/` (a mirror pair is the
+      simplest start, a lighter and a heavier hull the more interesting one).
+      Sides start on opposite edges of the 17 x 11 map, two or three hexes
+      apart, facing each other, with the same clear zone around each ship that
+      the rocks already respect.
+    - **Log and replay:** each activation records an `activate` event naming
+      the ship, so a replay can reproduce the player's chosen order;
+      `RULES_VERSION` goes to 9 when this lands.
+    - **Build order:** (1) the duel state: an `activate` call and its event,
+      with tests on a four-ship world; (2) the computer: ship order, shared
+      target, tests that complete battles replay exactly; (3) data and setup
+      for the second pair; (4) the screen: selection, dimmed ships, HUD, touch
+      and keyboard; (5) the log viewer; (6) play it and tune.
+    - **Keep control per ship, not per team:** each ship carries a "who
+      commands it" setting (human or computer) instead of the code assuming
+      team 0 is the human. It costs little now, and the wingman idea below
+      needs it.
+    - **Still open:** whether the second pair should differ from the first;
+      whether the computer should ever skip a ship's move; the exact focus-fire
+      rule; whether a wreck should block its hex (current answer: no).
+  - **Ideas, not chosen (an AI wingman):** the player flies one ship and the
+    computer flies a wingman, as in Wing Commander. The author does not want
+    that for now, since it turns squad tactics into a pilot game, but it is
+    worth keeping:
+    - A wingman would be a named character from the crew system, with their own
+      personality (bold, cautious, loyal, greedy) deciding how the computer
+      plays them; section 4.2 already says personality is rules.
+    - Orders as in Wing Commander: attack my target, cover me, break and
+      attack at will, form up. A few buttons, which suits a phone better than
+      commanding two ships.
+    - It fits whole-side turns: the wingman acts inside the player's side, so
+      the player's ship order would be fixed or chosen by the computer.
+    - It reuses the computer pilot that the enemy side needs anyway.
+    - Reasons to revisit: two-ship input proves too heavy on a phone, or the
+      campaign wants an escort or a rival captain beside the player. With a
+      per-ship "who commands it" setting, it would be a one-line change.
   - **Open:** dice randomness (Q4), damage and crew link (Q9), capital ships (Q11),
     game ranking (Q13), crew stats (Q14).
   - **To reconcile when building it:** a flat budget is a hard cap, while the hazard
