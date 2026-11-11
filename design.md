@@ -169,13 +169,16 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     - **Setup:** two ships per side, **decided:** each side gets a second
       copy of its own ship: two Starlings against two Corsairs, with distinct
       names so the log can tell them apart. Different hulls can come later.
-      Sides start on opposite edges of the 17 x 11 map, two or three hexes
-      apart, facing each other, with the same clear zone around each ship that
-      the rocks already respect.
+      Sides start on opposite edges of the 17 x 11 map (columns 2 and 14), the
+      two ships of a side two rows apart (rows 4 and 6; the duel keeps row 5),
+      facing each other, with the same clear zone around each ship that the
+      rocks already respect.
     - **Log and replay:** each activation records an `activate` event naming
       the ship, so a replay can reproduce the player's chosen order;
-      `RULES_VERSION` goes to 9 when the setup or the computer's ordering changes
-      (steps 2 and 3); step 1 only adds an event, so old logs still replay.
+      `RULES_VERSION` stays at 8: a replay re-applies the logged moves and shots,
+      so a change to the computer's choices never breaks old logs, and the
+      one-on-one setup is unchanged. The replay now rebuilds the setup with as
+      many ships a side as the start event lists.
     - **Build order:** (1) the duel state: an `activate` call and its event,
       with tests on a four-ship world; (2) the computer: ship order, shared
       target, tests that complete battles replay exactly; (3) data and setup
@@ -198,9 +201,19 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
         the focus target instead of the nearest enemy; the shot goes to the focus
         target if it is in range and in line of sight, otherwise to whichever
         target has the best chance, so no shot is wasted.
-      - *Known weakness:* it can chase a far-off wounded ship while a near one
-        sits on our tail. Likely fix for now: do not focus on any enemy that is
-        tailing one of ours.
+      - *Known weakness, and the fix built:* it could chase a far-off wounded
+        ship while a near one sits on our tail. So an enemy that is tailing one
+        of our ships (in its gun range, with a tail bonus against us) comes
+        first; lowest hull then decides among those. **A wingman peels off only if
+        it can help:** a ship goes for the tailer only if it can get a shot at it
+        this turn (its top speed plus its gun range, by distance); one too far
+        off carries on with its own target. (Reaching it "this turn or next" was
+        considered, but on a map this size next turn's reach covers nearly every
+        hex, so it would not filter anything.) Later options if it feels too
+        mechanical: only when the tailed ship is hurt, a chance per activation,
+        or a wingman personality (bold or cautious). The focus is chosen from the
+        enemies any ship on the side can shoot (in range and line of sight);
+        with none in sight, from all of them, so the ships still close in.
       - **Where we want to go: greatest threat.** The author's rule from
         BattleTech was to "take the most damage off the table": go after the
         enemies that deal the most damage and are the easiest to take down, that

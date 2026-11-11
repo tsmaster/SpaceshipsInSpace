@@ -83,9 +83,9 @@ const ASTEROID_DAMAGE := 2
 
 ## A new duel. `asteroid_count` drifting asteroids are scattered from the seed
 ## (they block movement and the line of fire, like planets).
-static func make_default(p_seed := 1, asteroid_count := 6) -> DuelState:
+static func make_default(p_seed := 1, asteroid_count := 6, per_side := 1) -> DuelState:
 	var d := DuelState.new()
-	d.world = SandboxState.make_default()
+	d.world = SandboxState.make_default(per_side)
 	d.world.scatter_asteroids(asteroid_count, GameRng.new(p_seed + 7919), ASTEROID_KEEP_CLEAR, ASTEROID_MAX_PERIOD)
 	d.asteroid_target = d.world.asteroids().size()
 	d._next_rock_id = d.asteroid_target
@@ -610,7 +610,7 @@ func abandon(reason: String) -> void:
 ## means no legal move at all (boxed in).
 ## It closes to about 3 hexes from the nearest enemy and prefers to face it.
 func ai_plan(ship: SandboxState.Ship) -> Dictionary:
-	var foe := _nearest_enemy(ship)
+	var foe := focus_target(ship)
 	var best := {"speed": -1, "steps": [], "turn_to": -1}  # speed -1: no legal move at all
 	var rock_hexes := {}  # hexes a rock enters this round
 	for f in asteroid_forecast():
@@ -665,8 +665,60 @@ func _nearest_enemy(ship: SandboxState.Ship) -> SandboxState.Ship:
 	return best
 
 
-## Moves the active (computer) ship. Fire is separate so the screen can pause.
+## The enemy the computer's ships should work on (design.md 3.1, focus fire):
+## the one with the least hull left, ties broken by distance from `ship`. It
+## considers enemies that any ship on the side can shoot (in range, in line of
+## sight); if there are none it heads for all of them. An enemy that is tailing
+## one of our ships comes first, so a ship on our tail is dealt with before a
+## wounded one far away, but only by a ship that can get a shot at it this turn
+## (its top speed plus its gun range): a wingman too far off to help carries on
+## with its own target instead of chasing. With a single enemy it is just that
+## enemy.
+func focus_target(ship: SandboxState.Ship) -> SandboxState.Ship:
+	var pool: Array = []  # untyped: filter() returns plain arrays
+	for other in world.ships:
+		if other.alive and other.team != ship.team:
+			pool.append(other)
+	if pool.is_empty():
+		return null
+	var friends: Array[SandboxState.Ship] = []
+	for other in world.ships:
+		if other.alive and other.team == ship.team:
+			friends.append(other)
+	var seen := pool.filter(func(e: SandboxState.Ship) -> bool: return friends.any(func(f: SandboxState.Ship) -> bool: return can_see(f, e)))
+	if not seen.is_empty():
+		pool = seen
+	var reach := throttle_options(ship)[-1] + ship.gun_range
+	var tailers := pool.filter(func(e: SandboxState.Ship) -> bool: return Hex.distance(ship.hex, e.hex) <= reach and friends.any(func(f: SandboxState.Ship) -> bool: return Hex.distance(e.hex, f.hex) <= e.gun_range and tail_bonus(e.hex, f.hex, f.facing) > 0))
+	if not tailers.is_empty():
+		pool = tailers
+	var best: SandboxState.Ship = pool[0]
+	for e in pool:
+		if e.hp < best.hp or (e.hp == best.hp and Hex.distance(ship.hex, e.hex) < Hex.distance(ship.hex, best.hex)):
+			best = e
+	return best
+
+
+## The unacted ship that should go next: the one nearest an enemy, so the
+## exposed ship's shots land before its partner repositions. Ties go to the
+## default order.
+func ai_pick_next() -> SandboxState.Ship:
+	var best: SandboxState.Ship = null
+	var best_distance := 1 << 30
+	for ship in _queue:
+		var foe := _nearest_enemy(ship)
+		var d := Hex.distance(ship.hex, foe.hex) if foe != null else 1 << 30
+		if best == null or d < best_distance:
+			best = ship
+			best_distance = d
+	return best
+
+
+## Moves the computer's next ship (it chooses which; see ai_pick_next). Fire is
+## separate so the screen can pause.
 func ai_move() -> void:
+	if phase == Phase.MOVE and _queue.size() > 1:
+		activate(ai_pick_next())
 	var plan := ai_plan(active)
 	if plan["speed"] < 0 or not execute_move(plan["steps"], plan["speed"], plan["turn_to"]):
 		hold_position()
@@ -681,11 +733,21 @@ func hold_position() -> void:
 	phase = Phase.FIRE
 
 
-## Fires the active (computer) ship at its nearest visible target, if any.
+## Fires the active (computer) ship: at the focus target if it can, otherwise at
+## whichever target it has the best chance against (nearest on a tie).
 func ai_fire() -> void:
 	var targets := targets_for(active)
 	if targets.is_empty():
 		skip_fire()
 		return
-	targets.sort_custom(func(a, b) -> bool: return Hex.distance(active.hex, a.hex) < Hex.distance(active.hex, b.hex))
+	var focus := focus_target(active)
+	if focus in targets:
+		fire(focus)
+		return
+	targets.sort_custom(func(a, b) -> bool:
+		var need_a := hit_need(active, a)
+		var need_b := hit_need(active, b)
+		if need_a != need_b:
+			return need_a < need_b
+		return Hex.distance(active.hex, a.hex) < Hex.distance(active.hex, b.hex))
 	fire(targets[0])

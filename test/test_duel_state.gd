@@ -370,19 +370,9 @@ func test_the_computer_turns_in_place_to_face_you() -> void:
 # -- Two-on-two: choosing who acts ------------------------------------------
 
 
-## The default duel plus a second ship on each side (copies of the first), as a
-## four-ship world. Ships: 0 and 2 are the player's, 1 and 3 the computer's.
+## The two-on-two setup. Ships: 0 and 2 are the player's, 1 and 3 the computer's.
 func _four_ships() -> DuelState:
-	var d := DuelState.make_default(11, 0)
-	var stats := SandboxState.load_ship_stats()
-	var wing := SandboxState.Ship.new("Starling II", 0, "arrow", d.world.ships[0].hex + Vector2i(0, 2), 0)
-	var rival := SandboxState.Ship.new("Corsair II", 1, "wedge", d.world.ships[1].hex + Vector2i(0, 2), 3)
-	wing.apply_stats(stats.get("Starling", {}))
-	rival.apply_stats(stats.get("Corsair", {}))
-	d.world.ships.append(wing)
-	d.world.ships.append(rival)
-	d._begin_side(0)
-	return d
+	return DuelState.make_default(11, 0, 2)
 
 
 func _fly_and_hold(d: DuelState) -> void:
@@ -491,3 +481,168 @@ func test_a_duel_with_one_ship_each_is_unchanged() -> void:
 	assert_array(duel.unacted()).is_equal([me])
 	assert_bool(duel.activate(me)).is_true()
 	assert_bool(duel.activate(foe)).is_false()
+
+
+# -- Two-on-two: setup and the computer's choices ---------------------------
+
+
+func _put(ship: SandboxState.Ship, col: int, row: int, facing: int) -> void:
+	ship.hex = HexMap.offset_to_axial(col, row)
+	ship.facing = facing
+
+
+func test_two_on_two_setup_has_two_copies_of_each_ship() -> void:
+	var d := _four_ships()
+	var names := d.world.ships.map(func(sh: SandboxState.Ship) -> String: return sh.name)
+	assert_array(names).is_equal(["Starling", "Corsair", "Starling II", "Corsair II"])
+	var teams := d.world.ships.map(func(sh: SandboxState.Ship) -> int: return sh.team)
+	assert_array(teams).is_equal([0, 1, 0, 1])
+	var hexes := {}
+	for sh in d.world.ships:
+		assert_bool(d.world.map.contains(sh.hex)).is_true()
+		hexes[sh.hex] = true
+	assert_int(hexes.size()).is_equal(4)
+	assert_int(d.world.ships[2].max_speed).is_equal(d.world.ships[0].max_speed)
+	assert_int(d.world.ships[3].hp).is_equal(d.world.ships[1].hp)
+
+
+func test_the_one_on_one_setup_is_unchanged() -> void:
+	assert_int(duel.world.ships.size()).is_equal(2)
+	assert_vector(duel.world.ships[0].hex).is_equal(HexMap.offset_to_axial(2, 5))
+	assert_vector(duel.world.ships[1].hex).is_equal(HexMap.offset_to_axial(14, 5))
+
+
+## Our two ships close in on two enemies, all in range and in the clear.
+func _skirmish() -> DuelState:
+	var d := _four_ships()
+	_put(d.world.ships[0], 5, 5, 0)  # Starling
+	_put(d.world.ships[2], 5, 8, 0)  # Starling II
+	_put(d.world.ships[1], 8, 5, 3)  # Corsair, 3 hexes from Starling
+	_put(d.world.ships[3], 9, 6, 3)  # Corsair II
+	return d
+
+
+func test_focus_goes_to_the_enemy_with_the_least_hull() -> void:
+	var d := _skirmish()
+	d.world.ships[1].hp = 8
+	d.world.ships[3].hp = 4
+	assert_object(d.focus_target(d.world.ships[0])).is_same(d.world.ships[3])
+	assert_object(d.focus_target(d.world.ships[2])).is_same(d.world.ships[3])
+
+
+func test_equal_hull_falls_back_to_the_nearer_enemy() -> void:
+	var d := _skirmish()
+	assert_object(d.focus_target(d.world.ships[0])).is_same(d.world.ships[1])
+
+
+func test_an_enemy_on_our_tail_comes_before_a_weaker_one() -> void:
+	var d := _skirmish()
+	_put(d.world.ships[0], 8, 5, 0)  # facing east
+	_put(d.world.ships[1], 6, 5, 0)  # Corsair directly astern, 2 hexes behind
+	_put(d.world.ships[3], 11, 5, 3)  # Corsair II ahead, nearly dead
+	d.world.ships[3].hp = 2
+	assert_int(d.tail_bonus(d.world.ships[1].hex, d.world.ships[0].hex, d.world.ships[0].facing)).is_greater(0)
+	assert_object(d.focus_target(d.world.ships[0])).is_same(d.world.ships[1])
+
+
+func test_a_wingman_too_far_off_to_help_does_not_chase_the_tailer() -> void:
+	var d := _skirmish()
+	_put(d.world.ships[1], 8, 5, 0)  # Corsair flying east
+	_put(d.world.ships[0], 6, 5, 0)  # Starling right behind it: tailing
+	_put(d.world.ships[3], 16, 9, 3)  # Corsair II, far from the tailer
+	_put(d.world.ships[2], 14, 9, 0)  # Starling II, in Corsair II's range and nearly dead
+	d.world.ships[2].hp = 2
+	var wingman := d.world.ships[3]
+	var reach := d.throttle_options(wingman)[-1] + wingman.gun_range
+	assert_int(d.tail_bonus(d.world.ships[0].hex, d.world.ships[1].hex, d.world.ships[1].facing)).is_greater(0)
+	assert_int(Hex.distance(wingman.hex, d.world.ships[0].hex)).is_greater(reach)
+	assert_object(d.focus_target(d.world.ships[1])).is_same(d.world.ships[0])  # the tailed ship turns on it
+	assert_object(d.focus_target(wingman)).is_same(d.world.ships[2])  # the wingman cannot help
+
+
+func test_a_wingman_in_reach_peels_off_to_the_tailer() -> void:
+	var d := _skirmish()
+	_put(d.world.ships[1], 8, 5, 0)
+	_put(d.world.ships[0], 6, 5, 0)
+	_put(d.world.ships[3], 11, 8, 3)  # within a move and a shot of the tailer
+	_put(d.world.ships[2], 9, 8, 0)  # ahead of the wingman, not behind it
+	d.world.ships[2].hp = 2  # a weaker target is also in sight
+	var wingman := d.world.ships[3]
+	assert_int(Hex.distance(wingman.hex, d.world.ships[0].hex)).is_less_equal(d.throttle_options(wingman)[-1] + wingman.gun_range)
+	assert_bool(d.can_see(wingman, d.world.ships[2])).is_true()
+	assert_int(d.tail_bonus(d.world.ships[2].hex, wingman.hex, wingman.facing)).is_equal(0)
+	assert_object(d.focus_target(wingman)).is_same(d.world.ships[0])
+
+
+func test_with_no_enemy_in_sight_the_weakest_overall_is_the_focus() -> void:
+	var d := _four_ships()
+	d.world.ships[3].hp = 3
+	assert_object(d.focus_target(d.world.ships[0])).is_same(d.world.ships[3])
+
+
+func test_focus_with_one_enemy_is_that_enemy() -> void:
+	assert_object(duel.focus_target(me)).is_same(foe)
+	assert_object(duel.focus_target(foe)).is_same(me)
+
+
+func test_the_computer_sends_its_most_exposed_ship_first() -> void:
+	var d := _skirmish()
+	d._begin_side(1)
+	# Corsair is 3 from Starling; Corsair II is 3 from Starling too but farther
+	# from the other ship. Pull Corsair II back so Corsair is clearly nearest.
+	_put(d.world.ships[3], 12, 6, 3)
+	assert_object(d.ai_pick_next()).is_same(d.world.ships[1])
+	_put(d.world.ships[1], 13, 4, 3)
+	_put(d.world.ships[3], 7, 5, 3)  # now Corsair II is the one in the thick of it
+	assert_object(d.ai_pick_next()).is_same(d.world.ships[3])
+
+
+func test_ai_move_takes_the_picked_ship_and_logs_the_choice() -> void:
+	var d := _skirmish()
+	d._begin_side(1)
+	_put(d.world.ships[1], 13, 4, 3)
+	_put(d.world.ships[3], 7, 5, 3)
+	d.ai_move()
+	assert_str(d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "move")[-1]["ship"]).is_equal("Corsair II")
+	assert_str(d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "activate")[-1]["ship"]).is_equal("Corsair II")
+
+
+func test_ai_fires_at_the_focus_target_when_it_can() -> void:
+	var d := _skirmish()
+	d.world.ships[1].hp = 8
+	d.world.ships[3].hp = 4  # Corsair II is the weaker, and farther, target
+	d.phase = DuelState.Phase.FIRE
+	d.ai_fire()
+	assert_str(d.events[-1]["target"]).is_equal("Corsair II")
+
+
+func test_ai_shoots_what_it_can_when_the_focus_is_out_of_its_reach() -> void:
+	var d := _skirmish()
+	_put(d.world.ships[3], 15, 8, 3)  # Corsair II out of range of everyone
+	d.world.ships[3].hp = 1
+	_put(d.world.ships[0], 9, 3, 0)
+	_put(d.world.ships[2], 8, 5, 0)
+	_put(d.world.ships[1], 12, 5, 3)
+	d.world.ships[0].jammed = false
+	d._begin_side(0)
+	d.phase = DuelState.Phase.FIRE
+	d.ai_fire()
+	assert_str(d.events[-1]["type"]).is_not_equal("hold_fire")
+
+
+func test_two_on_two_computer_battles_finish_and_replay_exactly() -> void:
+	for seed_value in range(1, 16):
+		var d := DuelState.make_default(seed_value, 6, 2)
+		var guard := 0
+		while d.phase != DuelState.Phase.OVER and guard < 600:
+			d.ai_move()
+			if d.phase == DuelState.Phase.FIRE:
+				d.ai_fire()
+			guard += 1
+		assert_int(d.phase).is_equal(DuelState.Phase.OVER)
+		var replayed := BattleReplay.run(d.events)
+		assert_object(replayed).is_not_null()
+		for i in d.world.ships.size():
+			assert_vector(replayed.world.ships[i].hex).is_equal(d.world.ships[i].hex)
+			assert_int(replayed.world.ships[i].hp).is_equal(d.world.ships[i].hp)
+		assert_int(replayed.winner).is_equal(d.winner)

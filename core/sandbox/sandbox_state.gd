@@ -59,19 +59,27 @@ class Body:
 		hex = p_hex
 
 
+const NUMERALS := ["", "II", "III", "IV", "V", "VI"]
+
 var map: HexMap
 var ships: Array[Ship] = []
 var bodies: Array[Body] = []
 
 
-static func make_default() -> SandboxState:
+## `per_side` ships to a side (1 is the duel; 2 is two-on-two). Each side gets
+## copies of its own ship ("Starling", "Starling II", ...), in a column on its
+## edge of the map, centered on the middle row and two rows apart.
+static func make_default(per_side := 1) -> SandboxState:
 	var s := SandboxState.new()
 	s.map = HexMap.new(17, 11)
-	s.ships.append(Ship.new("Starling", 0, "arrow", HexMap.offset_to_axial(2, 5), 0))
-	s.ships.append(Ship.new("Corsair", 1, "wedge", HexMap.offset_to_axial(14, 5), 3))
 	var stats := load_ship_stats()
-	for ship in s.ships:
-		ship.apply_stats(stats.get(ship.name, {}))
+	for i in per_side:
+		var row := 5 + 2 * i - (per_side - 1)
+		for spec in [["Starling", 0, "arrow", 2, 0], ["Corsair", 1, "wedge", 14, 3]]:
+			var base: String = spec[0]
+			var ship := Ship.new(base if i == 0 else "%s %s" % [base, NUMERALS[i]], spec[1], spec[2], HexMap.offset_to_axial(spec[3], row), spec[4])
+			ship.apply_stats(stats.get(base, {}))
+			s.ships.append(ship)
 	s.bodies.append(Body.new("planet", HexMap.offset_to_axial(7, 3)))
 	s.bodies.append(Body.new("moon", HexMap.offset_to_axial(10, 7)))
 	return s
