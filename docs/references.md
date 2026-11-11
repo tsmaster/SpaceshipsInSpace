@@ -696,6 +696,9 @@ From the author's notes in the CWG2026 project (`turn_based.md`):
   firing arcs, armor by location.
 - **BattleTech**: a lance of units, no firing arcs, choosing targets and hit
   locations.
+  The author's target-priority rule for a squad: "take the most damage off the
+  table", that is, shoot the enemies with big weapons and weak armor first.
+  We want a computer pilot that does this (see `design.md` 3.1, focus fire).
 - **Formula D** and **Rallyman**: turn-based racing.
 
 ## Mission-structure references (video games)

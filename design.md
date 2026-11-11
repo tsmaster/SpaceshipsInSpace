@@ -166,9 +166,9 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       the mode is about.
     - **Initiative:** side 0 still acts first each round. Whether that is
       worth a rule (Q6) is something this mode will show.
-    - **Setup:** two ships per side; the first pair are the Starling and the
-      Corsair, plus two more entries in `data/ships/` (a mirror pair is the
-      simplest start, a lighter and a heavier hull the more interesting one).
+    - **Setup:** two ships per side, **decided:** each side gets a second
+      copy of its own ship: two Starlings against two Corsairs, with distinct
+      names so the log can tell them apart. Different hulls can come later.
       Sides start on opposite edges of the 17 x 11 map, two or three hexes
       apart, facing each other, with the same clear zone around each ship that
       the rocks already respect.
@@ -184,9 +184,39 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       commands it" setting (human or computer) instead of the code assuming
       team 0 is the human. It costs little now, and the wingman idea below
       needs it.
-    - **Still open:** whether the second pair should differ from the first;
-      whether the computer should ever skip a ship's move; the exact focus-fire
-      rule; whether a wreck should block its hex (current answer: no).
+    - **No skipped moves, decided:** every living ship takes its activation each
+      turn, for the player and the computer alike (a ship may still choose
+      speed 0 or hold fire; that is a move, not a skip).
+    - **Focus fire, decided for now: lowest hull first.** The computer's two
+      ships should usually shoot the same enemy, since two hits kill a ship that
+      one hit only wounds. Each activation, the focus is the visible enemy with
+      the least hull left, ties broken by distance. The second ship sees what
+      the first one did, so it finishes a wounded ship by itself. At the start
+      both enemy ships are at full hull, so the first pick falls to distance.
+      - *Where it shows up:* the move plan scores hexes by distance and facing to
+        the focus target instead of the nearest enemy; the shot goes to the focus
+        target if it is in range and in line of sight, otherwise to whichever
+        target has the best chance, so no shot is wasted.
+      - *Known weakness:* it can chase a far-off wounded ship while a near one
+        sits on our tail. Likely fix for now: do not focus on any enemy that is
+        tailing one of ours.
+      - **Where we want to go: greatest threat.** The author's rule from
+        BattleTech was to "take the most damage off the table": go after the
+        enemies that deal the most damage and are the easiest to take down, that
+        is, big weapons and weak armor. For us that means a threat score of
+        roughly what the enemy can do to us next turn (its gun damage, whether
+        we are in its range and line of sight, whether it has us tailed) set
+        against how quickly we can remove it (its hull left and our chance to
+        hit it). Lowest hull first is the cheap version of the same idea: with
+        one gun type and equal ships, hull left is the only number that
+        differs. The score becomes worth building once ships differ in weapons
+        and armor, and once rooms and crew make "damage it can still deal" more
+        than one number.
+      - *Other options considered:* nearest enemy (simplest; the duel pilot's
+        rule, but the pair may split their fire) and best expected result (the
+        most hull removed or the best kill chance this activation; strongest, but
+        hard to explain to the player).
+    - **Still open:** whether a wreck should block its hex (current answer: no).
   - **Ideas, not chosen (an AI wingman):** the player flies one ship and the
     computer flies a wingman, as in Wing Commander. The author does not want
     that for now, since it turns squad tactics into a pilot game, but it is
