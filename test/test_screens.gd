@@ -127,7 +127,7 @@ func test_main_menu_reports_the_chosen_entry() -> void:
 	)
 	var chosen: Array[int] = []
 	menu.choice_made.connect(func(c: int) -> void: chosen.append(c))
-	for i in 4:
+	for i in 5:
 		_press_action(&"ui_down")
 	_press_action(&"ui_accept")
 	assert_array(chosen).is_equal([MainMenuContext.Choice.SETTINGS])
@@ -172,7 +172,7 @@ func test_root_opens_credits_from_the_menu() -> void:
 	auto_free(root)
 	await root.start()
 	await root.mount_main_menu()
-	for i in 5:
+	for i in 6:
 		_press_action(&"ui_down")
 	_press_action(&"ui_accept")  # Credits
 	await get_tree().process_frame
@@ -572,3 +572,133 @@ func test_taps_outside_the_map_area_do_nothing() -> void:
 	_mouse(sandbox, MOUSE_BUTTON_LEFT, true, above)
 	_mouse(sandbox, MOUSE_BUTTON_LEFT, false, above)
 	assert_int(sandbox.plan_facing).is_equal(before)
+
+
+# -- Two-on-two ---------------------------------------------------------------
+
+
+func _squad_sandbox(touch := false) -> SandboxContext:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
+	sandbox.enemy_delay = 0.0
+	sandbox.ships_per_side = 2
+	sandbox.touch_controls = touch
+	await parent.replace_child(sandbox)
+	return sandbox
+
+
+func _fly_straight(sandbox: SandboxContext) -> void:
+	for i in sandbox.plan_speed:
+		var end := sandbox.plan_end()
+		assert_bool(sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))).is_true()
+	assert_bool(sandbox.confirm_move()).is_true()
+
+
+func test_the_menu_offers_a_two_on_two_sandbox() -> void:
+	var root := QuietRoot.new()
+	add_child(root)
+	auto_free(root)
+	await root.start()
+	await root.mount_main_menu()
+	for i in 3:
+		_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Two-on-Two Sandbox
+	await get_tree().process_frame
+	var sandbox := root.get_child_context() as SandboxContext
+	assert_object(sandbox).is_not_null()
+	assert_int(sandbox.sandbox.ships.size()).is_equal(4)
+
+
+func test_two_on_two_starts_with_the_first_ship_chosen() -> void:
+	var sandbox := await _squad_sandbox()
+	assert_int(sandbox.sandbox.ships.size()).is_equal(4)
+	assert_str(sandbox.duel.active.name).is_equal("Starling")
+	assert_int(sandbox.duel.unacted().size()).is_equal(2)
+	assert_str(sandbox._hud.text).contains("Starling II hull")
+	assert_str(sandbox._hud.text).contains("Corsair II hull")
+
+
+func test_tapping_your_other_ship_picks_it_and_restarts_the_plan() -> void:
+	var sandbox := await _squad_sandbox()
+	var second: SandboxState.Ship = sandbox.sandbox.ships[2]
+	var end := sandbox.plan_end()
+	sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))
+	assert_int(sandbox.plan_steps.size()).is_equal(1)
+	sandbox.click_hex(second.hex)
+	assert_object(sandbox.duel.active).is_same(second)
+	assert_int(sandbox.plan_steps.size()).is_equal(0)
+	assert_str(sandbox._hud.text).contains("Starling II:")
+
+
+func test_tab_cycles_between_your_waiting_ships() -> void:
+	var sandbox := await _squad_sandbox()
+	_press_key(KEY_TAB)
+	assert_str(sandbox.duel.active.name).is_equal("Starling II")
+	_press_key(KEY_TAB)
+	assert_str(sandbox.duel.active.name).is_equal("Starling")
+
+
+func test_you_cannot_pick_an_enemy_or_a_ship_that_has_acted() -> void:
+	var sandbox := await _squad_sandbox()
+	var first := sandbox.duel.active
+	assert_bool(sandbox.select_ship(sandbox.sandbox.ships[1])).is_false()  # an enemy
+	_fly_straight(sandbox)
+	assert_bool(sandbox.select_ship(sandbox.sandbox.ships[2])).is_false()  # must fire first
+	sandbox.hold_fire()
+	assert_bool(sandbox.select_ship(first)).is_false()  # it has acted
+	assert_array(sandbox.view.dimmed).is_equal([first])
+
+
+func test_the_second_ship_acts_before_the_enemy_replies() -> void:
+	var sandbox := await _squad_sandbox()
+	sandbox.select_ship(sandbox.sandbox.ships[2])
+	_fly_straight(sandbox)
+	sandbox.hold_fire()
+	await get_tree().process_frame
+	assert_int(sandbox.duel.side).is_equal(0)  # still your side: Starling waits
+	assert_str(sandbox.duel.active.name).is_equal("Starling")
+	assert_int(sandbox.duel.turn).is_equal(1)
+	_fly_straight(sandbox)
+	sandbox.hold_fire()
+	await get_tree().process_frame
+	# Both of yours acted, both of the computer's replied, and it is turn 2.
+	assert_int(sandbox.duel.turn).is_equal(2)
+	assert_int(sandbox.duel.side).is_equal(0)
+	assert_int(sandbox.duel.unacted().size()).is_equal(2)
+	var enemy_moves := sandbox.duel.events.filter(func(e: Dictionary) -> bool: return e["type"] == "move" and e["side"] == 1)
+	assert_int(enemy_moves.size()).is_equal(2)
+
+
+func test_chosen_and_waiting_ships_are_marked_on_the_map() -> void:
+	var sandbox := await _squad_sandbox()
+	var hexes := sandbox.view.marks.map(func(m: Dictionary) -> Vector2i: return m["hex"])
+	assert_bool(hexes.has(sandbox.sandbox.ships[0].hex)).is_true()
+	assert_bool(hexes.has(sandbox.sandbox.ships[2].hex)).is_true()
+
+
+func test_a_duel_shows_no_ship_selection_marks_or_button() -> void:
+	var sandbox := await _touch_sandbox()
+	assert_object(sandbox._next_ship).is_null()
+	assert_int(sandbox.duel.unacted().size()).is_equal(1)
+
+
+func test_touch_two_on_two_has_a_next_ship_button() -> void:
+	var sandbox := await _squad_sandbox(true)
+	assert_object(sandbox._next_ship).is_not_null()
+	assert_bool(sandbox._next_ship.disabled).is_false()
+	sandbox._next_ship.pressed.emit()
+	assert_str(sandbox.duel.active.name).is_equal("Starling II")
+	_fly_straight(sandbox)
+	assert_bool(sandbox._next_ship.disabled).is_true()  # fire step: no switching
+
+
+func test_a_two_on_two_battle_can_be_won() -> void:
+	var sandbox := await _squad_sandbox()
+	for s in sandbox.sandbox.ships:
+		if s.team == 1:
+			s.alive = false
+			s.hp = 0
+	sandbox.duel._check_winner()
+	sandbox._refresh()
+	assert_str(sandbox._hud.text).contains("VICTORY")

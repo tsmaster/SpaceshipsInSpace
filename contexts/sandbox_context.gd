@@ -24,6 +24,11 @@ const WHEEL_ZOOM := 1.2
 ## Where battle logs are written (see BattleLogFile); empty turns logging off.
 var log_directory := "user://battle_logs"
 
+## Ships on each side: 1 is the duel, 2 is two-on-two (design.md 3.1). In
+## two-on-two you choose which of your ships acts next: tap one, or Tab / the
+## Next ship button; each ship moves and then fires before the next goes.
+var ships_per_side := 1
+
 ## How many fixed asteroids to scatter (tests set 0 for open space).
 var asteroid_count := 6
 
@@ -49,6 +54,7 @@ var _faster: Button
 var _turn_left: Button
 var _turn_right: Button
 var _undo: Button
+var _next_ship: Button
 var _go: Button
 var _log: Label
 var _busy := false
@@ -123,6 +129,8 @@ func _build_touch_controls() -> void:
 	_turn_left = _add_button("Turn left", turn_in_place.bind(1))
 	_turn_right = _add_button("Turn right", turn_in_place.bind(-1))
 	_undo = _add_button("Undo", undo_step)
+	if ships_per_side > 1:
+		_next_ship = _add_button("Next ship", cycle_ship)
 	_go = _add_button("Go", go)
 	_add_button("Back", back_requested.emit)
 	view.offset_top = 136
@@ -173,7 +181,7 @@ func go() -> void:
 
 func _start_duel() -> void:
 	_close_battle_log("restarted")
-	duel = DuelState.make_default(randi(), asteroid_count)
+	duel = DuelState.make_default(randi(), asteroid_count, ships_per_side)
 	_open_battle_log()
 	sandbox = duel.world
 	view.state = sandbox
@@ -218,6 +226,25 @@ func _begin_plan() -> void:
 	var options := duel.throttle_options(duel.active)
 	plan_speed = clampi(plan_speed, options[0], options[-1])
 	_refresh()
+
+
+## Make `ship` (one of yours that has not acted) the one that moves next. Your
+## plan starts over for it. Returns false if that is not allowed now.
+func select_ship(ship: SandboxState.Ship) -> bool:
+	if not _can_plan() or not duel.can_activate(ship):
+		return false
+	if ship != duel.active:
+		duel.activate(ship)
+		_begin_plan()
+	return true
+
+
+## Switch to the next ship still waiting to act (the previous one if `step` is -1).
+func cycle_ship(step := 1) -> void:
+	var waiting := duel.unacted()
+	if not _can_plan() or waiting.size() < 2:
+		return
+	select_ship(waiting[posmod(waiting.find(duel.active) + step, waiting.size())])
 
 
 ## Change the planned speed by one step (only before the first hex is chosen).
@@ -415,10 +442,12 @@ func _finger_middle() -> Vector2:
 
 ## A left click on a hex: fly there, or shoot the ship in it.
 func click_hex(hex: Vector2i) -> void:
+	var tapped := sandbox.ship_at(hex)
 	if duel.phase == DuelState.Phase.FIRE:
-		var target := sandbox.ship_at(hex)
-		if target != null:
-			fire_at(target)
+		if tapped != null:
+			fire_at(tapped)
+	elif tapped != null and tapped != duel.active and tapped.team == 0 and select_ship(tapped):
+		return  # tapping another of your ships picks it
 	elif plan_speed == 0 and _can_plan() and hex != duel.active.hex:
 		set_plan_facing(Hex.facing_toward(duel.active.hex, hex))
 	else:
@@ -445,6 +474,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			undo_step()
 		elif event.keycode == KEY_R:
 			_start_duel()
+		elif event.keycode == KEY_TAB:
+			cycle_ship(-1 if event.shift_pressed else 1)
 
 
 # -- Display ----------------------------------------------------------------
@@ -452,7 +483,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh() -> void:
 	var marks := []
-	var player := _player_ship()
 	var enemy_trails := []
 	if duel.phase == DuelState.Phase.MOVE and _can_plan():
 		var end := plan_end()
@@ -464,10 +494,14 @@ func _refresh() -> void:
 			for opt in duel.step_options(duel.active, end["hex"], end["facing"]):
 				var over: bool = turns + (1 if opt["turned"] else 0) > duel.active.turn_budget
 				marks.append({"hex": opt["hex"], "color": STUNT if over else SAFE})
-	elif duel.phase == DuelState.Phase.FIRE and duel.active != null and duel.active.team == 0:
+	if _can_plan() and duel.unacted().size() > 1:  # show which ship is chosen and which wait
+		for s in duel.unacted():
+			marks.append({"hex": s.hex, "color": Color.WHITE if s == duel.active else SAFE.darkened(0.35)})
+	if duel.phase == DuelState.Phase.FIRE and duel.active != null and duel.active.team == 0:
 		for t in duel.targets_for(duel.active):
 			marks.append({"hex": t.hex, "color": TARGET})
 	view.marks = marks
+	view.dimmed = sandbox.ships.filter(func(s: SandboxState.Ship) -> bool: return duel.has_acted(s))
 	view.preview_ship = duel.active if _can_plan() and plan_speed == 0 else null
 	view.preview_facing = plan_facing
 	var ghosts := []
@@ -486,7 +520,7 @@ func _refresh() -> void:
 		if ship.alive and not (_can_plan() and ship == duel.active):
 			trails.append({"hexes": duel.trails[ship], "color": SandboxView.TEAM_COLORS[ship.team % 2].darkened(0.2)})
 	view.trails = trails
-	_hud.text = _hud_text(player)
+	_hud.text = _hud_text()
 	_refresh_buttons()
 	_log.text = "\n".join(duel.log_lines.slice(-5))
 
@@ -506,6 +540,8 @@ func _refresh_buttons() -> void:
 	_turn_left.disabled = not planning or plan_speed != 0
 	_turn_right.disabled = _turn_left.disabled
 	_undo.disabled = not planning or plan_steps.is_empty()
+	if _next_ship != null:
+		_next_ship.disabled = not planning or duel.unacted().size() < 2
 	if duel.phase == DuelState.Phase.OVER:
 		_go.text = "Again"
 		_go.disabled = false
@@ -517,38 +553,42 @@ func _refresh_buttons() -> void:
 		_go.disabled = not planning or plan_steps.size() != plan_speed
 
 
-func _player_ship() -> SandboxState.Ship:
+## One side's ships with their hull, as "Starling hull 9/9, Starling II hull 9/9".
+func _fleet_text(team: int) -> String:
+	var parts: Array[String] = []
 	for s in sandbox.ships:
-		if s.team == 0:
-			return s
-	return null
+		if s.team == team:
+			parts.append("%s hull %d/%d" % [s.name, s.hp, s.max_hp])
+	return ", ".join(parts)
 
 
-func _hud_text(player: SandboxState.Ship) -> String:
+func _hud_text() -> String:
 	if duel.phase == DuelState.Phase.OVER:
 		var verdict := "VICTORY" if duel.winner == 0 else ("DEFEAT" if duel.winner == 1 else "DRAW")
 		return "%s.  %s" % [verdict, _hint("Press R to fight again, Esc to leave.", "Tap Again to fight again, Back to leave.")]
-	var enemy: SandboxState.Ship = null
-	for s in sandbox.ships:
-		if s.team == 1:
-			enemy = s
-	var status := "%s hull %d/%d   %s hull %d/%d   turn %d\n" % [player.name, player.hp, player.max_hp, enemy.name, enemy.hp, enemy.max_hp, duel.turn]
+	var status := "%s   %s   turn %d\n" % [_fleet_text(0), _fleet_text(1), duel.turn]
 	for f in duel.asteroid_forecast():
-		if f["to"] == player.hex:
-			status += "ASTEROID INBOUND at your hex: fly clear or take %d damage and a shove\n" % DuelState.ASTEROID_DAMAGE
+		for s in sandbox.ships:
+			if s.team == 0 and s.alive and f["to"] == s.hex:
+				var where := "your hex" if ships_per_side == 1 else "%s's hex" % s.name
+				status += "ASTEROID INBOUND at %s: fly clear or take %d damage and a shove\n" % [where, DuelState.ASTEROID_DAMAGE]
 	if _busy or duel.active == null or duel.active.team != 0:
 		return status + "Enemy move..."
+	# With several ships, say whose turn it is.
+	var who := "%s: " % duel.active.name if ships_per_side > 1 else ""
 	if duel.phase == DuelState.Phase.FIRE:
 		var parts: Array[String] = []
 		for t in duel.targets_for(duel.active):
 			parts.append("%s %d%%" % [t.name, roundi(duel.hit_chance(duel.active, t) * 100.0)])
 		if duel.active.jammed:
-			return status + "Guns knocked out: no fire this turn. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
+			return status + who + "Guns knocked out: no fire this turn. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
 		if parts.is_empty():
-			return status + "No target in range. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
-		return status + _hint("Click to fire (", "Tap a target to fire (") + ", ".join(parts) + ").  " + _hint("Enter: hold fire", "Or tap Hold fire")
+			return status + who + "No target in range. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
+		return status + who + _hint("Click to fire (", "Tap a target to fire (") + ", ".join(parts) + ").  " + _hint("Enter: hold fire", "Or tap Hold fire")
 	var info := duel.stunt_info(duel.active, plan_steps)
-	var text := status + "Speed %d%s (%s%d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position, facing %s (%s)" % [DuelState.FACING_NAMES[plan_facing], _hint("Left/Right or click a side to turn", "Turn left/right or tap a side")] if plan_speed == 0 else "", _hint("Up/Down, ", ""), duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
+	var text := status + who + "Speed %d%s (%s%d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position, facing %s (%s)" % [DuelState.FACING_NAMES[plan_facing], _hint("Left/Right or click a side to turn", "Turn left/right or tap a side")] if plan_speed == 0 else "", _hint("Up/Down, ", ""), duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]
+	if duel.unacted().size() > 1:
+		text += _hint("   Tab or click another ship to switch", "   Tap another ship to switch")
 	if info["extra"] > 0:
 		text += "\nSTUNT: pilot check d10+%d vs %d, %d%% chance of trouble" % [duel.active.skill, info["difficulty"], roundi(info["fail_chance"] * 100.0)]
 	elif plan_steps.size() == plan_speed:

@@ -39,6 +39,12 @@ var ghosts: Array = []:
 		ghosts = value
 		queue_redraw()
 
+## Ships that have already acted this turn, drawn dimmer.
+var dimmed: Array = []:
+	set(value):
+		dimmed = value
+		queue_redraw()
+
 ## A ship drawn as if facing `preview_facing`, for planning a turn in place.
 var preview_ship: SandboxState.Ship:
 	set(value):
@@ -154,6 +160,8 @@ func _draw() -> void:
 
 func _draw_ship(ship: SandboxState.Ship) -> void:
 	var color: Color = TEAM_COLORS[ship.team % TEAM_COLORS.size()]
+	if dimmed.has(ship):
+		color = color.darkened(0.55)
 	var center := _center(ship, ship.hex)
 	var angle := Hex.facing_angle(preview_facing if ship == preview_ship else ship.facing)
 	var scale := _layout.size * 0.62

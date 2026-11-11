@@ -39,8 +39,9 @@ func mount_coming_soon(feature: String) -> bool:
 	)
 
 
-func mount_sandbox() -> bool:
+func mount_sandbox(ships_per_side := 1) -> bool:
 	var sandbox := SandboxContext.new()
+	sandbox.ships_per_side = ships_per_side
 	sandbox.log_directory = battle_log_directory
 	sandbox.back_requested.connect(mount_main_menu)
 	return await replace_child(sandbox)
@@ -62,6 +63,8 @@ func _on_choice_made(choice: int) -> void:
 			mount_coming_soon("Load Savegame")
 		MainMenuContext.Choice.SHIP_COMBAT_SANDBOX:
 			mount_sandbox()
+		MainMenuContext.Choice.TWO_ON_TWO_SANDBOX:
+			mount_sandbox(2)
 		MainMenuContext.Choice.CREW_ROSTER:
 			mount_coming_soon("Crew Roster")
 		MainMenuContext.Choice.SETTINGS:

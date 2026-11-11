@@ -9,6 +9,7 @@ enum Choice {
 	NEW_CAMPAIGN,
 	LOAD_SAVEGAME,
 	SHIP_COMBAT_SANDBOX,
+	TWO_ON_TWO_SANDBOX,
 	CREW_ROSTER,
 	SETTINGS,
 	CREDITS,
@@ -46,6 +47,7 @@ func build() -> void:
 	_items.add_item("New Campaign", Choice.NEW_CAMPAIGN)
 	_items.add_item("Load Savegame", Choice.LOAD_SAVEGAME)
 	_items.add_item("Ship Combat Sandbox", Choice.SHIP_COMBAT_SANDBOX)
+	_items.add_item("Two-on-Two Sandbox", Choice.TWO_ON_TWO_SANDBOX)
 	_items.add_item("Crew Roster", Choice.CREW_ROSTER)
 	_items.add_item("Settings", Choice.SETTINGS)
 	_items.add_item("Credits", Choice.CREDITS)
