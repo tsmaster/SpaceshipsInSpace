@@ -88,6 +88,14 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     behind the target needs 2 less on the d10, and from the quarter either side of
     that, 1 less. The computer pilot tries to get behind you and stay out of your
     tail arc. Constants are in `core/duel/duel_state.gd`.
+  - **Watch: the hit floor at point-blank range.** The need is
+    `4 + distance - skill - tail bonus`, clamped to 2..10 on a d10. At range 1 a
+    skill-3 shooter already needs 2 before any tail bonus, so tailing earns
+    nothing up close (seen in the first lost 2v2 log, where "tail+1" and
+    "tail+2" shots changed nothing), and a natural 1 always misses, so no shot
+    is better than 90%. Whether that is wanted is open. If tailing should keep
+    paying off at point-blank range, options are a floor of 1, or letting the
+    tail bonus add damage instead of hit chance. Wait for playtesting.
   - **Future idea:** let certain crew members try to repair damaged weapons and
     other knocked-out systems (for example after a "guns knocked out" hazard). It
     belongs with the crew and interior layers, a long way off.
