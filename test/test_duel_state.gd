@@ -50,6 +50,7 @@ func test_planets_and_other_ships_block_movement() -> void:
 
 
 func test_turns_within_the_budget_are_not_stunts() -> void:
+	me.turn_budget = 1
 	var steps := [{"turned": true}, {"turned": false}]
 	var info := duel.stunt_info(me, steps)
 	assert_int(info["turns"]).is_equal(1)
@@ -58,6 +59,7 @@ func test_turns_within_the_budget_are_not_stunts() -> void:
 
 
 func test_extra_turns_are_a_risky_stunt() -> void:
+	me.turn_budget = 1
 	var info := duel.stunt_info(me, [{"turned": true}, {"turned": true}])
 	assert_int(info["extra"]).is_equal(1)
 	assert_int(info["difficulty"]).is_equal(7)
@@ -396,7 +398,7 @@ func test_the_player_may_choose_the_other_ship_first() -> void:
 	assert_bool(d.activate(second)).is_true()
 	assert_object(d.active).is_same(second)
 	assert_str(d.events[-1]["type"]).is_equal("activate")
-	assert_str(d.events[-1]["ship"]).is_equal("Starling II")
+	assert_str(d.events[-1]["ship"]).is_equal("Corsair II")
 
 
 func test_choosing_the_active_ship_again_changes_nothing() -> void:
@@ -491,10 +493,10 @@ func _put(ship: SandboxState.Ship, col: int, row: int, facing: int) -> void:
 	ship.facing = facing
 
 
-func test_two_on_two_setup_has_two_copies_of_each_ship() -> void:
+func test_two_on_two_gives_each_side_one_of_each_ship() -> void:
 	var d := _four_ships()
 	var names := d.world.ships.map(func(sh: SandboxState.Ship) -> String: return sh.name)
-	assert_array(names).is_equal(["Starling", "Corsair", "Starling II", "Corsair II"])
+	assert_array(names).is_equal(["Starling", "Corsair", "Corsair II", "Starling II"])
 	var teams := d.world.ships.map(func(sh: SandboxState.Ship) -> int: return sh.team)
 	assert_array(teams).is_equal([0, 1, 0, 1])
 	var hexes := {}
@@ -502,8 +504,9 @@ func test_two_on_two_setup_has_two_copies_of_each_ship() -> void:
 		assert_bool(d.world.map.contains(sh.hex)).is_true()
 		hexes[sh.hex] = true
 	assert_int(hexes.size()).is_equal(4)
-	assert_int(d.world.ships[2].max_speed).is_equal(d.world.ships[0].max_speed)
-	assert_int(d.world.ships[3].hp).is_equal(d.world.ships[1].hp)
+	# Each side fields a Starling and a Corsair.
+	assert_int(d.world.ships[3].max_speed).is_equal(d.world.ships[0].max_speed)
+	assert_int(d.world.ships[2].hp).is_equal(d.world.ships[1].hp)
 
 
 func test_the_one_on_one_setup_is_unchanged() -> void:
@@ -516,9 +519,9 @@ func test_the_one_on_one_setup_is_unchanged() -> void:
 func _skirmish() -> DuelState:
 	var d := _four_ships()
 	_put(d.world.ships[0], 5, 5, 0)  # Starling
-	_put(d.world.ships[2], 5, 8, 0)  # Starling II
+	_put(d.world.ships[2], 5, 8, 0)  # Corsair II (yours)
 	_put(d.world.ships[1], 8, 5, 3)  # Corsair, 3 hexes from Starling
-	_put(d.world.ships[3], 9, 6, 3)  # Corsair II
+	_put(d.world.ships[3], 9, 6, 3)  # Starling II
 	return d
 
 
@@ -532,6 +535,7 @@ func test_focus_goes_to_the_enemy_with_the_least_hull() -> void:
 
 func test_equal_hull_falls_back_to_the_nearer_enemy() -> void:
 	var d := _skirmish()
+	d.world.ships[3].hp = d.world.ships[1].hp  # the hulls differ by type
 	assert_object(d.focus_target(d.world.ships[0])).is_same(d.world.ships[1])
 
 
@@ -539,7 +543,7 @@ func test_an_enemy_on_our_tail_comes_before_a_weaker_one() -> void:
 	var d := _skirmish()
 	_put(d.world.ships[0], 8, 5, 0)  # facing east
 	_put(d.world.ships[1], 6, 5, 0)  # Corsair directly astern, 2 hexes behind
-	_put(d.world.ships[3], 11, 5, 3)  # Corsair II ahead, nearly dead
+	_put(d.world.ships[3], 11, 5, 3)  # Starling II ahead, nearly dead
 	d.world.ships[3].hp = 2
 	assert_int(d.tail_bonus(d.world.ships[1].hex, d.world.ships[0].hex, d.world.ships[0].facing)).is_greater(0)
 	assert_object(d.focus_target(d.world.ships[0])).is_same(d.world.ships[1])
@@ -549,8 +553,8 @@ func test_a_wingman_too_far_off_to_help_does_not_chase_the_tailer() -> void:
 	var d := _skirmish()
 	_put(d.world.ships[1], 8, 5, 0)  # Corsair flying east
 	_put(d.world.ships[0], 6, 5, 0)  # Starling right behind it: tailing
-	_put(d.world.ships[3], 16, 9, 3)  # Corsair II, far from the tailer
-	_put(d.world.ships[2], 14, 9, 0)  # Starling II, in Corsair II's range and nearly dead
+	_put(d.world.ships[3], 16, 9, 3)  # Starling II, far from the tailer
+	_put(d.world.ships[2], 14, 9, 0)  # Corsair II (yours), in Starling II's range and nearly dead
 	d.world.ships[2].hp = 2
 	var wingman := d.world.ships[3]
 	var reach := d.throttle_options(wingman)[-1] + wingman.gun_range
@@ -588,12 +592,12 @@ func test_focus_with_one_enemy_is_that_enemy() -> void:
 func test_the_computer_sends_its_most_exposed_ship_first() -> void:
 	var d := _skirmish()
 	d._begin_side(1)
-	# Corsair is 3 from Starling; Corsair II is 3 from Starling too but farther
-	# from the other ship. Pull Corsair II back so Corsair is clearly nearest.
+	# Corsair is 3 from Starling; Starling II is 3 from Starling too but farther
+	# from the other ship. Pull Starling II back so Corsair is clearly nearest.
 	_put(d.world.ships[3], 12, 6, 3)
 	assert_object(d.ai_pick_next()).is_same(d.world.ships[1])
 	_put(d.world.ships[1], 13, 4, 3)
-	_put(d.world.ships[3], 7, 5, 3)  # now Corsair II is the one in the thick of it
+	_put(d.world.ships[3], 7, 5, 3)  # now Starling II is the one in the thick of it
 	assert_object(d.ai_pick_next()).is_same(d.world.ships[3])
 
 
@@ -603,22 +607,22 @@ func test_ai_move_takes_the_picked_ship_and_logs_the_choice() -> void:
 	_put(d.world.ships[1], 13, 4, 3)
 	_put(d.world.ships[3], 7, 5, 3)
 	d.ai_move()
-	assert_str(d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "move")[-1]["ship"]).is_equal("Corsair II")
-	assert_str(d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "activate")[-1]["ship"]).is_equal("Corsair II")
+	assert_str(d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "move")[-1]["ship"]).is_equal("Starling II")
+	assert_str(d.events.filter(func(e: Dictionary) -> bool: return e["type"] == "activate")[-1]["ship"]).is_equal("Starling II")
 
 
 func test_ai_fires_at_the_focus_target_when_it_can() -> void:
 	var d := _skirmish()
 	d.world.ships[1].hp = 8
-	d.world.ships[3].hp = 4  # Corsair II is the weaker, and farther, target
+	d.world.ships[3].hp = 4  # Starling II is the weaker, and farther, target
 	d.phase = DuelState.Phase.FIRE
 	d.ai_fire()
-	assert_str(d.events[-1]["target"]).is_equal("Corsair II")
+	assert_str(d.events[-1]["target"]).is_equal("Starling II")
 
 
 func test_ai_shoots_what_it_can_when_the_focus_is_out_of_its_reach() -> void:
 	var d := _skirmish()
-	_put(d.world.ships[3], 15, 8, 3)  # Corsair II out of range of everyone
+	_put(d.world.ships[3], 15, 8, 3)  # Starling II out of range of everyone
 	d.world.ships[3].hp = 1
 	_put(d.world.ships[0], 9, 3, 0)
 	_put(d.world.ships[2], 8, 5, 0)

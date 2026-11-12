@@ -166,9 +166,19 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       the mode is about.
     - **Initiative:** side 0 still acts first each round. Whether that is
       worth a rule (Q6) is something this mode will show.
-    - **Setup:** two ships per side, **decided:** each side gets a second
-      copy of its own ship: two Starlings against two Corsairs, with distinct
-      names so the log can tell them apart. Different hulls can come later.
+    - **Setup:** two ships per side, **decided:** each side fields one
+      Starling and one Corsair (side 0: Starling and "Corsair II"; side 1:
+      Corsair and "Starling II"), with distinct names so the log can tell
+      them apart. The ships differ in more than hull: the Starling is the
+      quick, twisty one (top speed 4, two free turns, skill 3, hull 9) and the
+      Corsair the steadier, tougher gun platform (top speed 3, one free turn,
+      skill 2, hull 10). Swapping the turn budgets (they used to be the other
+      way round) took the computer-vs-computer duel from 43-157 to about
+      88-112 in the Corsair's favor over 200 seeds; a person flying the
+      Starling's speed should do better than the computer pilot. Hull 9 vs 10
+      matters because each hit does 3: a Starling dies in 3 hits and a
+      Corsair in 4, so hulls of 10 to 12 behave the same. Not yet used: gun
+      range, gun damage and minimum speed as ways to differ further.
       Sides start on opposite edges of the 17 x 11 map (columns 2 and 14), the
       two ships of a side two rows apart (rows 4 and 6; the duel keeps row 5),
       facing each other, with the same clear zone around each ship that the

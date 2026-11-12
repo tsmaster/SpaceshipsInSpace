@@ -66,8 +66,10 @@ var ships: Array[Ship] = []
 var bodies: Array[Body] = []
 
 
-## `per_side` ships to a side (1 is the duel; 2 is two-on-two). Each side gets
-## copies of its own ship ("Starling", "Starling II", ...), in a column on its
+## `per_side` ships to a side (1 is the duel; 2 is two-on-two). The first pair
+## is Starling (side 0) against Corsair (side 1); in two-on-two each side's
+## second ship is the other type, so every side fields one of each: side 0 gets
+## "Corsair II" and side 1 gets "Starling II". Each side sits in a column on its
 ## edge of the map, centered on the middle row and two rows apart.
 static func make_default(per_side := 1) -> SandboxState:
 	var s := SandboxState.new()
@@ -75,7 +77,10 @@ static func make_default(per_side := 1) -> SandboxState:
 	var stats := load_ship_stats()
 	for i in per_side:
 		var row := 5 + 2 * i - (per_side - 1)
-		for spec in [["Starling", 0, "arrow", 2, 0], ["Corsair", 1, "wedge", 14, 3]]:
+		var specs := [["Starling", 0, "arrow", 2, 0], ["Corsair", 1, "wedge", 14, 3]]
+		if i % 2 == 1:
+			specs = [["Corsair", 0, "wedge", 2, 0], ["Starling", 1, "arrow", 14, 3]]
+		for spec in specs:
 			var base: String = spec[0]
 			var ship := Ship.new(base if i == 0 else "%s %s" % [base, NUMERALS[i]], spec[1], spec[2], HexMap.offset_to_axial(spec[3], row), spec[4])
 			ship.apply_stats(stats.get(base, {}))

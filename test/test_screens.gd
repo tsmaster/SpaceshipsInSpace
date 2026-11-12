@@ -615,8 +615,8 @@ func test_two_on_two_starts_with_the_first_ship_chosen() -> void:
 	assert_int(sandbox.sandbox.ships.size()).is_equal(4)
 	assert_str(sandbox.duel.active.name).is_equal("Starling")
 	assert_int(sandbox.duel.unacted().size()).is_equal(2)
-	assert_str(sandbox._hud.text).contains("Starling II hull")
-	assert_str(sandbox._hud.text).contains("Corsair II hull")
+	assert_str(sandbox._hud.text).contains("Corsair II hull")  # yours
+	assert_str(sandbox._hud.text).contains("Starling II hull")  # theirs
 
 
 func test_tapping_your_other_ship_picks_it_and_restarts_the_plan() -> void:
@@ -628,13 +628,13 @@ func test_tapping_your_other_ship_picks_it_and_restarts_the_plan() -> void:
 	sandbox.click_hex(second.hex)
 	assert_object(sandbox.duel.active).is_same(second)
 	assert_int(sandbox.plan_steps.size()).is_equal(0)
-	assert_str(sandbox._hud.text).contains("Starling II:")
+	assert_str(sandbox._hud.text).contains("Corsair II:")
 
 
 func test_tab_cycles_between_your_waiting_ships() -> void:
 	var sandbox := await _squad_sandbox()
 	_press_key(KEY_TAB)
-	assert_str(sandbox.duel.active.name).is_equal("Starling II")
+	assert_str(sandbox.duel.active.name).is_equal("Corsair II")
 	_press_key(KEY_TAB)
 	assert_str(sandbox.duel.active.name).is_equal("Starling")
 
@@ -688,7 +688,7 @@ func test_touch_two_on_two_has_a_next_ship_button() -> void:
 	assert_object(sandbox._next_ship).is_not_null()
 	assert_bool(sandbox._next_ship.disabled).is_false()
 	sandbox._next_ship.pressed.emit()
-	assert_str(sandbox.duel.active.name).is_equal("Starling II")
+	assert_str(sandbox.duel.active.name).is_equal("Corsair II")
 	_fly_straight(sandbox)
 	assert_bool(sandbox._next_ship.disabled).is_true()  # fire step: no switching
 

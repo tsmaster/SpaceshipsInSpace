@@ -96,14 +96,16 @@ func test_replay_reproduces_a_battle_exactly() -> void:
 
 
 func test_replay_reproduces_a_battle_with_stunts() -> void:
-	# A move with two turns (the stock Starling's budget is one) is a stunt.
+	# A move with two turns (the stock Starling's budget is two) is a stunt.
 	var d := DuelState.make_default(11, 0)
 	var s := d.world.ships[0]
-	var f2 := Hex.rotate_facing(s.facing, 1)
-	var f3 := Hex.rotate_facing(s.facing, 2)
-	var a := Hex.neighbor(s.hex, f2)
-	var b := Hex.neighbor(a, f3)
-	var steps := [{"hex": a, "facing": f2, "turned": true}, {"hex": b, "facing": f3, "turned": true}, {"hex": Hex.neighbor(b, f3), "facing": f3, "turned": false}]
+	var f1 := Hex.rotate_facing(s.facing, 1)
+	var f2 := Hex.rotate_facing(s.facing, 2)
+	var f3 := Hex.rotate_facing(s.facing, 3)
+	var a := Hex.neighbor(s.hex, f1)
+	var b := Hex.neighbor(a, f2)
+	var c := Hex.neighbor(b, f3)
+	var steps := [{"hex": a, "facing": f1, "turned": true}, {"hex": b, "facing": f2, "turned": true}, {"hex": c, "facing": f3, "turned": true}]
 	assert_bool(d.execute_move(steps, 3)).is_true()
 	assert_bool(d.events.any(func(e: Dictionary) -> bool: return e["type"] == "stunt_check")).is_true()
 	var replayed := BattleReplay.run(d.events)
