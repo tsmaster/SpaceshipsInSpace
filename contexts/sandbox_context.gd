@@ -29,6 +29,13 @@ var log_directory := "user://battle_logs"
 ## Next ship button; each ship moves and then fires before the next goes.
 var ships_per_side := 1
 
+## Fly the relay inspection mission (design.md 3.6) instead of a duel: one ship,
+## four relay stations to scan, and enemies that turn up along the way.
+var relay_mission := false
+
+## Asteroids for the mission; -1 uses the mission's own number (tests set 0).
+var mission_asteroids := -1
+
 ## How many fixed asteroids to scatter (tests set 0 for open space).
 var asteroid_count := 6
 
@@ -84,7 +91,8 @@ func build() -> void:
 	screen.add_child(view)
 
 	var heading := Label.new()
-	heading.text = "Ship Duel" if touch_controls else "Ship Duel    (Esc: back, R: restart)"
+	var title := "Relay Inspection" if relay_mission else "Ship Duel"
+	heading.text = title if touch_controls else title + "    (Esc: back, R: restart)"
 	heading.position = Vector2(16, 12)
 	heading.add_theme_color_override("font_color", TitleContext.GREEN)
 	screen.add_child(heading)
@@ -181,7 +189,10 @@ func go() -> void:
 
 func _start_duel() -> void:
 	_close_battle_log("restarted")
-	duel = DuelState.make_default(randi(), asteroid_count, ships_per_side)
+	if relay_mission:
+		duel = RelayMission.make(randi(), mission_asteroids)
+	else:
+		duel = DuelState.make_default(randi(), asteroid_count, ships_per_side)
 	_open_battle_log()
 	sandbox = duel.world
 	view.state = sandbox
@@ -501,6 +512,7 @@ func _refresh() -> void:
 		for t in duel.targets_for(duel.active):
 			marks.append({"hex": t.hex, "color": TARGET})
 	view.marks = marks
+	view.relays = _relay_marks()
 	view.dimmed = sandbox.ships.filter(func(s: SandboxState.Ship) -> bool: return duel.has_acted(s))
 	view.preview_ship = duel.active if _can_plan() and plan_speed == 0 else null
 	view.preview_facing = plan_facing
@@ -553,6 +565,40 @@ func _refresh_buttons() -> void:
 		_go.disabled = not planning or plan_steps.size() != plan_speed
 
 
+## What the view draws for each relay station.
+func _relay_marks() -> Array:
+	var out := []
+	if duel.mission == null:
+		return out
+	for st in duel.mission.stations:
+		out.append({"hex": st.hex, "inspected": st.inspected, "progress": st.progress, "of": duel.mission.scan_turns, "state": st.state, "awake": st.awake, "range": duel.mission.scan_range})
+	return out
+
+
+## The mission's status lines: stations done, enemies, the patrol warning, and
+## the scan under way.
+func _mission_status() -> String:
+	var m := duel.mission
+	var line := "%s   Relays inspected %d/%d" % [_fleet_text(0), m.inspected_count(), m.stations.size()]
+	var foes := _fleet_text(1)
+	if foes != "":
+		line += "   Enemy: " + foes
+	line += "   turn %d\n" % duel.turn
+	var notes: Array[String] = []
+	var due := m.patrol_in(duel)
+	if due == 1:
+		notes.append("PATROL ARRIVES NEXT TURN")
+	elif due > 1:
+		notes.append("Patrol due in %d turns" % due)
+	var me := m.player(duel)
+	for st in m.stations:
+		if not st.inspected and me.alive and Hex.distance(me.hex, st.hex) <= m.scan_range:
+			notes.append("%s in scan range: end your move here (%d of %d)" % [st.name, st.progress + 1, m.scan_turns])
+	if not notes.is_empty():
+		line += "   ".join(notes) + "\n"
+	return line
+
+
 ## One side's ships with their hull, as "Starling hull 9/9, Starling II hull 9/9".
 func _fleet_text(team: int) -> String:
 	var parts: Array[String] = []
@@ -565,8 +611,10 @@ func _fleet_text(team: int) -> String:
 func _hud_text() -> String:
 	if duel.phase == DuelState.Phase.OVER:
 		var verdict := "VICTORY" if duel.winner == 0 else ("DEFEAT" if duel.winner == 1 else "DRAW")
+		if duel.mission != null:
+			verdict = "MISSION COMPLETE" if duel.winner == 0 else "MISSION FAILED"
 		return "%s.  %s" % [verdict, _hint("Press R to fight again, Esc to leave.", "Tap Again to fight again, Back to leave.")]
-	var status := "%s   %s   turn %d\n" % [_fleet_text(0), _fleet_text(1), duel.turn]
+	var status := _mission_status() if duel.mission != null else "%s   %s   turn %d\n" % [_fleet_text(0), _fleet_text(1), duel.turn]
 	for f in duel.asteroid_forecast():
 		for s in sandbox.ships:
 			if s.team == 0 and s.alive and f["to"] == s.hex:

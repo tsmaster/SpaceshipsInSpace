@@ -127,7 +127,7 @@ func test_main_menu_reports_the_chosen_entry() -> void:
 	)
 	var chosen: Array[int] = []
 	menu.choice_made.connect(func(c: int) -> void: chosen.append(c))
-	for i in 5:
+	for i in 6:
 		_press_action(&"ui_down")
 	_press_action(&"ui_accept")
 	assert_array(chosen).is_equal([MainMenuContext.Choice.SETTINGS])
@@ -172,7 +172,7 @@ func test_root_opens_credits_from_the_menu() -> void:
 	auto_free(root)
 	await root.start()
 	await root.mount_main_menu()
-	for i in 6:
+	for i in 7:
 		_press_action(&"ui_down")
 	_press_action(&"ui_accept")  # Credits
 	await get_tree().process_frame
@@ -702,3 +702,83 @@ func test_a_two_on_two_battle_can_be_won() -> void:
 	sandbox.duel._check_winner()
 	sandbox._refresh()
 	assert_str(sandbox._hud.text).contains("VICTORY")
+
+
+# -- Relay inspection mission -------------------------------------------------
+
+
+func _mission_sandbox() -> SandboxContext:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.relay_mission = true
+	sandbox.mission_asteroids = 0
+	sandbox.enemy_delay = 0.0
+	await parent.replace_child(sandbox)
+	return sandbox
+
+
+func test_the_menu_offers_the_relay_inspection_mission() -> void:
+	var root := QuietRoot.new()
+	add_child(root)
+	auto_free(root)
+	await root.start()
+	await root.mount_main_menu()
+	for i in 4:
+		_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Relay Inspection Mission
+	await get_tree().process_frame
+	var sandbox := root.get_child_context() as SandboxContext
+	assert_object(sandbox).is_not_null()
+	assert_object(sandbox.duel.mission).is_not_null()
+	assert_int(sandbox.sandbox.ships.size()).is_equal(1)
+
+
+func test_the_mission_hud_shows_progress_and_the_patrol_timer() -> void:
+	var sandbox := await _mission_sandbox()
+	assert_str(sandbox._hud.text).contains("Relays inspected 0/4")
+	assert_str(sandbox._hud.text).contains("Patrol due in 6 turns")
+	assert_int(sandbox.view.relays.size()).is_equal(4)
+
+
+func test_the_hud_says_when_you_are_in_scan_range_and_tracks_the_scan() -> void:
+	var sandbox := await _mission_sandbox()
+	var m := sandbox.duel.mission
+	var st: RelayMission.Station = m.stations[0]
+	sandbox.duel.active.hex = Hex.neighbor(Hex.neighbor(st.hex, 0), 0)
+	sandbox._refresh()
+	assert_str(sandbox._hud.text).contains("Relay 1 in scan range")
+	sandbox.duel.hold_position()
+	sandbox.hold_fire()
+	assert_int(st.progress).is_equal(1)
+	assert_int(sandbox.view.relays[0]["progress"]).is_equal(1)
+	assert_int(sandbox.duel.turn).is_equal(2)
+
+
+func test_finishing_the_mission_says_so() -> void:
+	var sandbox := await _mission_sandbox()
+	for st in sandbox.duel.mission.stations:
+		st.inspected = true
+	sandbox.duel.hold_position()
+	sandbox.hold_fire()
+	assert_str(sandbox._hud.text).contains("MISSION COMPLETE")
+
+
+func test_losing_the_ship_fails_the_mission() -> void:
+	var sandbox := await _mission_sandbox()
+	sandbox.duel._damage(sandbox.duel.active, 99)
+	sandbox._refresh()
+	assert_str(sandbox._hud.text).contains("MISSION FAILED")
+
+
+func test_hijacked_guns_draw_and_can_be_shot() -> void:
+	var sandbox := await _mission_sandbox()
+	var st: RelayMission.Station = sandbox.duel.mission.stations[1]
+	sandbox.duel.active.hex = Hex.neighbor(Hex.neighbor(st.hex, 3), 3)
+	sandbox.duel.hold_position()
+	sandbox.hold_fire()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(st.awake).is_true()
+	assert_str(sandbox._hud.text).contains("Relay 2 hull 6/6")
+	sandbox.view.queue_redraw()
+	await get_tree().process_frame

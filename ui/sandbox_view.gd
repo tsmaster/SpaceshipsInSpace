@@ -8,6 +8,9 @@ const GRID_BLUE := Color(0.25, 0.45, 1.0, 0.9)
 const PLANET_TEAL := Color(0.1, 0.9, 0.75)
 const MOON_GRAY := Color(0.72, 0.72, 0.75)
 const ASTEROID_TAN := Color(0.85, 0.65, 0.35)
+const RELAY_BLUE := Color(0.45, 0.85, 1.0)
+## What an inspected relay station shows: its hidden state, now revealed.
+const STATE_COLORS := {"clean": Color(0.3, 1.0, 0.35), "damaged": Color(1.0, 0.75, 0.2), "hijacked": Color(1.0, 0.3, 0.25), "ambush": Color(1.0, 0.3, 0.25)}
 const TEAM_COLORS := [Color(0.3, 1.0, 0.35), Color(1.0, 0.4, 0.25)]
 ## Space kept free inside the view, so the edge lines are not cut off.
 const PADDING := 8.0
@@ -37,6 +40,14 @@ var trails: Array = []:
 var ghosts: Array = []:
 	set(value):
 		ghosts = value
+		queue_redraw()
+
+## Relay stations in a mission: {hex, inspected, progress, of, state, awake,
+## range}. Each is drawn on its body, with its scan range outlined until it is
+## inspected and an arc for how far the scan has got.
+var relays: Array = []:
+	set(value):
+		relays = value
 		queue_redraw()
 
 ## Ships that have already acted this turn, drawn dimmer.
@@ -139,9 +150,15 @@ func _draw() -> void:
 	for ghost in ghosts:
 		var body: SandboxState.Body = ghost["body"]
 		_draw_asteroid(_layout.to_pixel(ghost["hex"]), _layout.size * 0.55, rock_seed(body), Color(ghost["color"], 0.4))
+	for info in relays:
+		if not info["inspected"]:
+			for h in Hex.ring(info["hex"], info["range"]):
+				draw_polyline(_closed(_layout.corners(h)), Color(RELAY_BLUE, 0.35), 2.0, true)
 	for body in state.bodies:
 		var center := _center(body, body.hex)
-		if body.kind == "planet":
+		if body.kind == "relay":
+			_draw_relay(center, _layout.size * 0.62, _relay_info(body.hex))
+		elif body.kind == "planet":
 			_draw_planet(center, _layout.size * 0.78)
 		elif body.kind == "asteroid":
 			_draw_asteroid(center, _layout.size * 0.55, rock_seed(body))
@@ -155,7 +172,10 @@ func _draw() -> void:
 			_draw_asteroid(_center(gone, gone.hex), _layout.size * 0.55, rock_seed(gone), Color(ASTEROID_TAN, 1.0 - _slide_t))
 	for ship in state.ships:
 		if ship.alive:
-			_draw_ship(ship)
+			if ship.hull == "station":
+				_draw_station_hull(ship)  # the relay's own icon is its picture
+			else:
+				_draw_ship(ship)
 
 
 func _draw_ship(ship: SandboxState.Ship) -> void:
@@ -228,6 +248,48 @@ func _draw_heading(center: Vector2, body: SandboxState.Body) -> void:
 	var color := Color(ASTEROID_TAN, 0.95 if body.timer <= 1 else 0.35)
 	_glow(PackedVector2Array([tail, tip]), color)
 	_glow(PackedVector2Array([tip - dir * _layout.size * 0.14 + side * _layout.size * 0.1, tip, tip - dir * _layout.size * 0.14 - side * _layout.size * 0.1]), color)
+
+
+func _relay_info(h: Vector2i) -> Dictionary:
+	for info in relays:
+		if info["hex"] == h:
+			return info
+	return {}
+
+
+## A relay station: a hexagonal hub with three antennas. Blue until inspected,
+## then colored by what was found; red once its guns are up.
+func _draw_relay(center: Vector2, radius: float, info: Dictionary) -> void:
+	var color := RELAY_BLUE
+	if info.get("inspected", false):
+		color = STATE_COLORS.get(info["state"], RELAY_BLUE)
+	elif info.get("awake", false):
+		color = STATE_COLORS["hijacked"]
+	var hub := PackedVector2Array()
+	for i in 6:
+		hub.append(center + Vector2.from_angle(TAU * i / 6.0 + TAU / 12.0) * radius * 0.6)
+	_glow(_closed(hub), color)
+	for i in 3:
+		var dir := Vector2.from_angle(TAU * i / 3.0 - PI / 2.0)
+		var side := dir.orthogonal()
+		var base := center + dir * radius * 0.6
+		var tip := center + dir * radius * 1.0
+		_glow(PackedVector2Array([base, tip]), color)
+		_glow(PackedVector2Array([tip - side * radius * 0.16, tip + side * radius * 0.16]), color)
+	_glow_circle(center, radius * 0.14, color)
+	var progress: int = info.get("progress", 0)
+	if progress > 0 and not info.get("inspected", false):
+		var sweep := TAU * progress / maxf(1.0, info["of"])
+		draw_arc(center, radius * 1.3, -PI / 2.0, -PI / 2.0 + sweep, 32, Color(RELAY_BLUE, 0.9), 3.0, true)
+
+
+## Only a hull bar for a station's guns, under the relay icon.
+func _draw_station_hull(ship: SandboxState.Ship) -> void:
+	var center := _center(ship, ship.hex)
+	var half := _layout.size * 0.55
+	var y := _layout.size * 0.95
+	var frac := float(ship.hp) / maxf(1.0, ship.max_hp)
+	_glow(PackedVector2Array([center + Vector2(-half, y), center + Vector2(-half + 2.0 * half * frac, y)]), TEAM_COLORS[1])
 
 
 func _draw_moon(center: Vector2, radius: float) -> void:

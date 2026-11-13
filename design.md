@@ -356,6 +356,22 @@ a hidden state but no choices (no reaction menu, no clues yet).
   state, data, events, replay, tests; (3) the screen: stations drawn with scan
   rings, a HUD line for scan progress and the patrol warning, a menu entry;
   (4) play it and see.
+- **First playtest (2026-11-13), logs `duel_20261113_08*`:** the author called
+  it challenging; the patrol wiped them out twice.
+  - *Death 1 (turn 9):* three stations done by turn 5, then the patrol arrived
+    on turn 7 as the last scan (the ambush station) began. The patrol's hit
+    plus the two raiders put three enemy ships on one Starling.
+  - *Death 2 (turn 8):* the hijacked station's guns hit twice during its scan
+    (hull 9 to 3), so a single patrol hit finished it.
+  - *Cause:* damage never heals in a mission, and a Starling dies in 3 hits.
+    The station guns, the patrol and the raiders all draw on one 9 hull, and
+    the patrol arrives just as a good run reaches the last stations.
+  - *Options, not yet tried:* (1) patrol on turn 9 instead of 7; (2) station
+    guns at damage 2; (3) a weaker patrol (skill 1 or hull 7); (4) more hull
+    for the mission ship (say 12); (5) a way out, such as leaving by a map
+    edge. Suggested first try: 1 and 2 together, both only data edits in
+    `data/missions/relay_inspection.json`. Left as is until the author says
+    whether the difficulty is wanted.
 - **Later:** clues before the reveal, a reaction menu (wave through, board,
   fire first), repair with the crew engine, the same stations from the
   smuggler's side, campaign stakes.
