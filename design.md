@@ -312,6 +312,54 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
 - Mission brainstorm (inspections, relay pylons, derelicts, escort, developing encounters): see `docs/mission_ideas_2026_11_08.md`.
 - **[Proposed]** Fleet size: one ship first. A small fleet of 2-3 ships adds tactical depth but multiplies interior management, which hurts on mobile.
 
+### 3.6 Relay Inspection Mission (the first mission)
+
+A lone ship on the hex map has to inspect a series of relay stations, after
+X-Wing's cargo inspections (the author's pick from `docs/mission_ideas_2026_11_08.md`
+sections 3 and 4). The player flies and fires as in the duel; the new parts are
+the stations, the scan, and a computer side that starts with no ships.
+**[Decided]** from the author's answers: the scan is a hold in range, the
+threats are an ambush, station guns and a patrol on a timer, and a station has
+a hidden state but no choices (no reaction menu, no clues yet).
+
+- **Setup:** the 17 x 11 map, the player's Starling on the west edge, a moon
+  and a few drifting asteroids, and four relay stations spread across the map.
+  The computer's side has no ships at the start. Stations are bodies: they block
+  movement and line of fire like a rock. Data is in `data/missions/`.
+- **Scan:** a station is scanned by ending your move within **2 hexes** of it
+  (no line of sight needed), two turns running (the scan takes **2 turns**). Leave
+  the range and the count starts over. You may circle, you need not hold still.
+  When the count is reached the station is **inspected** and its state is
+  revealed.
+- **Hidden states** (authored per station, never random): *clean* (nothing),
+  *damaged* (nothing more than the report; room for repair and story later),
+  *hijacked* (the station has guns and wakes when your scan starts), *ambush*
+  (hidden raiders appear when the scan finishes).
+- **Station guns:** a hijacked station wakes on the first turn of its scan and
+  fires like a computer ship that cannot move (range 3, damage 3, skill 2, hull 6).
+  You can finish the scan under fire, leave, or shoot it. Destroying it counts as
+  inspecting it.
+- **Ambush:** two Corsairs ("Raider", "Raider II") appear 3 hexes from the
+  station, on the side away from you, facing you, and act that same turn.
+- **Patrol:** a lone Corsair enters from the east edge at the start of turn 7,
+  whatever you are doing, and hunts you. The HUD warns a turn ahead.
+- **Computer play:** raiders, the patrol and station guns use the duel's
+  computer pilot unchanged. A side with no living ships is skipped, so a round
+  is your turn, then the computer's if it has anyone.
+- **End:** the mission is won when every station is inspected, lost when the
+  player's ship is destroyed. Shooting down the raiders or the patrol does not
+  end it. No turn limit; the patrol is the pressure.
+- **Log and replay:** every scan step, wake, ambush and arrival is an event, and
+  the start event names the mission, so a replay rebuilds it. `RULES_VERSION`
+  stays 8.
+- **Build order:** (1) these rules; (2) the core: engine hooks, the mission
+  state, data, events, replay, tests; (3) the screen: stations drawn with scan
+  rings, a HUD line for scan progress and the patrol warning, a menu entry;
+  (4) play it and see.
+- **Later:** clues before the reveal, a reaction menu (wave through, board,
+  fire first), repair with the crew engine, the same stations from the
+  smuggler's side, campaign stakes.
+
 ## 4. Crew System **[Decided: named crew with personalities and stats]**
 
 ### 4.1 Stats (proposed set of 4-5)

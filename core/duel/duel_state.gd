@@ -59,6 +59,11 @@ var trails := {}
 
 var _queue: Array[SandboxState.Ship] = []
 
+## Extra rules for a mission (stations, scans, arrivals; see RelayMission), or
+## null for a plain duel. It is asked about the end of each side's turn, the
+## start of each round, and whether the battle is over.
+var mission: RelayMission = null
+
 ## Rocks that leave the map are gone; new ones enter from its edges to keep this
 ## many in play (counting those on their way). They come from their own RNG, so
 ## the dice are not disturbed.
@@ -84,15 +89,25 @@ const ASTEROID_DAMAGE := 2
 ## A new duel. `asteroid_count` drifting asteroids are scattered from the seed
 ## (they block movement and the line of fire, like planets).
 static func make_default(p_seed := 1, asteroid_count := 6, per_side := 1) -> DuelState:
+	return start(SandboxState.make_default(per_side), p_seed, asteroid_count)
+
+
+## A new battle on a prepared world: scatters the asteroids, seeds the dice and
+## logs the start. `p_mission` adds mission rules, and `extra` is merged into the
+## start event (a mission names itself there so a replay can rebuild it).
+static func start(p_world: SandboxState, p_seed: int, asteroid_count: int, p_mission: RelayMission = null, extra := {}) -> DuelState:
 	var d := DuelState.new()
-	d.world = SandboxState.make_default(per_side)
+	d.world = p_world
+	d.mission = p_mission
 	d.world.scatter_asteroids(asteroid_count, GameRng.new(p_seed + 7919), ASTEROID_KEEP_CLEAR, ASTEROID_MAX_PERIOD)
 	d.asteroid_target = d.world.asteroids().size()
 	d._next_rock_id = d.asteroid_target
 	d._drift_rng = GameRng.new(p_seed + 104729)
 	d.seed_value = p_seed
 	d.rng = GameRng.new(p_seed)
-	d._event("battle_start", {"seed": p_seed, "rules_version": RULES_VERSION, "asteroid_count": asteroid_count, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex), "id": b.id, "heading": b.heading, "period": b.period, "timer": b.timer}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))})
+	var begin := {"seed": p_seed, "rules_version": RULES_VERSION, "asteroid_count": asteroid_count, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex), "id": b.id, "heading": b.heading, "period": b.period, "timer": b.timer}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))}
+	begin.merge(extra)
+	d._event("battle_start", begin)
 	d._begin_side(0)
 	d._log("Turn 1. Your move.")
 	return d
@@ -371,15 +386,23 @@ func _damage(ship: SandboxState.Ship, amount: int) -> void:
 
 
 func _check_winner() -> void:
+	if mission != null:
+		mission.check_end(self)
+		return
 	var teams := {}
 	for s in world.ships:
 		if s.alive:
 			teams[s.team] = true
 	if teams.size() <= 1:
-		phase = Phase.OVER
-		winner = teams.keys()[0] if teams.size() == 1 else -1
-		_log("Battle over." if winner >= 0 else "Battle over: no survivors.")
-		_event("battle_end", {"winner": winner, "ships": world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return _ship_data(sh, false))})
+		_end_battle(teams.keys()[0] if teams.size() == 1 else -1, "Battle over." if teams.size() == 1 else "Battle over: no survivors.")
+
+
+## Finish the battle with `p_winner` (-1 for none).
+func _end_battle(p_winner: int, text: String) -> void:
+	phase = Phase.OVER
+	winner = p_winner
+	_log(text)
+	_event("battle_end", {"winner": winner, "ships": world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return _ship_data(sh, false))})
 
 
 # -- Drifting asteroids -----------------------------------------------------
@@ -559,13 +582,25 @@ func _finish_active() -> void:
 			living.append(s)
 	_queue = living
 	if _queue.is_empty():
+		if mission != null:
+			mission.after_side(self)
+			if phase == Phase.OVER:
+				return
 		var next_side := 1 - side
-		if next_side == 0:
+		var round_ends := next_side == 0
+		if not world.ships.any(func(sh: SandboxState.Ship) -> bool: return sh.alive and sh.team == next_side):
+			# Nobody on the other side (a mission before its enemies show up):
+			# this side goes again, and the round ends here.
+			next_side = side
+			round_ends = true
+		if round_ends:
 			_drift_asteroids()
 			if phase == Phase.OVER:
 				return
 			turn += 1
 			_log("Turn %d." % turn)
+			if mission != null:
+				mission.round_started(self)
 		_begin_side(next_side)
 	else:
 		active = _queue[0]

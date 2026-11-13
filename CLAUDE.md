@@ -71,10 +71,11 @@ in this style. `SandboxView._glow()` and `VectorShapes` are the starting points.
 
 ```
 core/       pure logic (grid/: ship interiors;
-            sandbox/: SandboxState; duel/: DuelState rules, battle logs; rng.gd)
+            sandbox/: SandboxState; duel/: DuelState rules, battle logs;
+            mission/: RelayMission (stations, scans, arrivals); rng.gd)
 contexts/   Context subclasses: GameRoot, and one per screen/game layer
 assets/     fonts etc.; each folder has a README with credits and licenses
-data/       JSON game data (ships/ ...)
+data/       JSON game data (ships/, missions/ ...)
 scenes/     main.tscn (just a Node running GameRoot)
 test/       gdUnit4 suites
 ui/         drawing: SandboxView (vector-style map), VectorShapes (ship line art)

@@ -36,6 +36,10 @@ def summarize(events):
                 teams[sh["name"]] = sh["team"]
                 ships[sh["name"]] = {"shots": 0, "hits": 0, "dmg": 0, "exp": 0.0, "taken": 0}
     for e in events:
+        if e["type"] == "fire" and e["ship"] not in ships:
+            # A ship that joined after the start (raiders, patrol, station guns).
+            teams[e["ship"]] = e["side"]
+            ships[e["ship"]] = {"shots": 0, "hits": 0, "dmg": 0, "exp": 0.0, "taken": 0}
         if e["type"] == "fire" and e["ship"] in ships:
             st = ships[e["ship"]]
             st["shots"] += 1
@@ -43,8 +47,14 @@ def summarize(events):
             if e["hit"]:
                 st["hits"] += 1
                 st["dmg"] += e["damage"]
+                if e["target"] not in ships:
+                    teams[e["target"]] = 1 - e["side"]
+                    ships[e["target"]] = {"shots": 0, "hits": 0, "dmg": 0, "exp": 0.0, "taken": 0}
                 if e["target"] in ships:
                     ships[e["target"]]["taken"] += e["damage"]
+    done = [e for e in events if e["type"] == "station_inspected"]
+    if done:
+        print(f"Stations inspected: {len(done)} (" + ", ".join(e["station"] for e in done) + ")")
     print("Summary (side / ship: shots, hits, expected hits, damage dealt, damage taken)")
     for side in sorted(set(teams.values())):
         tot = {"shots": 0, "hits": 0, "exp": 0.0}
@@ -96,6 +106,18 @@ def print_timeline(events):
             print(f"{head}-- " + ", ".join(f"{s['name']} {hx(s['hex'])} f{s['facing']} hp{s['hp']}" for s in e["ships"]))
         elif t == "activate":
             print(f"{head}-> {who} takes the next activation")
+        elif t == "scan":
+            print(f"{head}scan {e['station']}: {e['progress']} of {e['of']}")
+        elif t == "scan_broken":
+            print(f"{head}scan of {e['station']} broken (left range)")
+        elif t == "station_wakes":
+            print(f"{head}{e['station']} is hijacked: guns up at {hx(e['hex'])}")
+        elif t == "station_inspected":
+            print(f"{head}{e['station']} INSPECTED ({e['how']}): {e['state']}")
+        elif t == "ambush":
+            print(f"{head}AMBUSH at {e['station']}: {', '.join(e['ships'])} appear")
+        elif t == "patrol_arrives":
+            print(f"{head}{e['ship']} arrives at {hx(e['hex'])}")
         elif t in ("hold_fire", "hold_position", "destroyed", "wobble"):
             print(f"{head}{t.replace('_', ' ')} {who}")
         elif t in ("battle_end", "battle_abandoned"):

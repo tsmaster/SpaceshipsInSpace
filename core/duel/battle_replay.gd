@@ -16,6 +16,9 @@ static func run(events: Array[Dictionary]) -> DuelState:
 			"battle_start":
 				if int(e["rules_version"]) != DuelState.RULES_VERSION:
 					return null
+				if e.has("mission"):
+					d = RelayMission.make(int(e["seed"]), int(e.get("asteroid_count", -1)))
+					continue
 				var per_side := 0
 				for s in e["ships"]:
 					if int(s["team"]) == 0:
