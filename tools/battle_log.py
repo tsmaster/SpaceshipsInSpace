@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Print a readable timeline of a duel battle log (a .jsonl file).
 
-Usage: tools/battle_log.py [FILE ...]   (no arguments: the newest log)
+Usage: tools/battle_log.py [-s] [FILE ...]   (no files: the newest log)
+  -s, --summary   print only the totals, not the timeline
+
+After the timeline comes a summary: shots, hits and damage per ship, and how
+many hits the dice "should" have given (from each shot's hit chance) next to
+the hits that landed, which shows how much of a result was luck.
 Logs live in Godot's user folder, e.g.
   ~/.local/share/godot/app_userdata/Spaceships in Space/battle_logs/
 """
@@ -17,10 +22,56 @@ def hx(h):
     return f"({h[0]},{h[1]})"
 
 
-def show(path):
+def hit_chance(need):
+    """Chance of a d10 roll reaching `need` (a roll of 1 always misses)."""
+    return max(0, min(10, 11 - need)) / 10 if need > 1 else 0.9
+
+
+def summarize(events):
+    ships = {}
+    teams = {}
+    for e in events:
+        if e["type"] == "battle_start":
+            for sh in e["ships"]:
+                teams[sh["name"]] = sh["team"]
+                ships[sh["name"]] = {"shots": 0, "hits": 0, "dmg": 0, "exp": 0.0, "taken": 0}
+    for e in events:
+        if e["type"] == "fire" and e["ship"] in ships:
+            st = ships[e["ship"]]
+            st["shots"] += 1
+            st["exp"] += hit_chance(e["need"])
+            if e["hit"]:
+                st["hits"] += 1
+                st["dmg"] += e["damage"]
+                if e["target"] in ships:
+                    ships[e["target"]]["taken"] += e["damage"]
+    print("Summary (side / ship: shots, hits, expected hits, damage dealt, damage taken)")
+    for side in sorted(set(teams.values())):
+        tot = {"shots": 0, "hits": 0, "exp": 0.0}
+        for name, st in ships.items():
+            if teams[name] != side:
+                continue
+            print(f"  s{side} {name:<12} {st['shots']:>2} shots {st['hits']:>2} hits (expected {st['exp']:.1f})  dealt {st['dmg']:>2}  taken {st['taken']:>2}")
+            for k in tot:
+                tot[k] += st[k]
+        print(f"  s{side} total        {tot['shots']:>2} shots {tot['hits']:>2} hits (expected {tot['exp']:.1f})")
+    end = [e for e in events if e["type"] in ("battle_end", "battle_abandoned")]
+    if end:
+        e = end[-1]
+        print("  Result: " + (f"side {e['winner']} won on turn {e['turn']}" if e["type"] == "battle_end" else f"abandoned ({e['reason']})"))
+
+
+def show(path, timeline=True):
     print(f"== {os.path.basename(path)}")
     with open(path) as f:
         events = [json.loads(line) for line in f if line.strip()]
+    if timeline:
+        print_timeline(events)
+    summarize(events)
+    print()
+
+
+def print_timeline(events):
     for e in events:
         t, who = e["type"], e.get("ship", "")
         head = f"T{e['turn']} s{e['side']} "
@@ -41,6 +92,7 @@ def show(path):
             result = f"HIT {e['damage']} (hp {e['target_hp_after']})" if e["hit"] else "miss"
             print(f"{head}{who} fires at {e['target']} range {e['distance']} d10={e['roll']} need {e['need']} tail+{e['tail_bonus']}: {result}")
         elif t == "side_start":
+            print(f"\n--- Turn {e['turn']}, side {e['side']} ---")
             print(f"{head}-- " + ", ".join(f"{s['name']} {hx(s['hex'])} f{s['facing']} hp{s['hp']}" for s in e["ships"]))
         elif t == "activate":
             print(f"{head}-> {who} takes the next activation")
@@ -49,15 +101,17 @@ def show(path):
         elif t in ("battle_end", "battle_abandoned"):
             extra = f"winner side {e['winner']}" if t == "battle_end" else e["reason"]
             print(f"{head}{t.upper()}: {extra}")
-    print()
 
 
 def main():
-    paths = sys.argv[1:] or sorted(glob.glob(os.path.join(LOG_DIR, "*.jsonl")))[-1:]
+    args = sys.argv[1:]
+    quiet = any(a in ("-s", "--summary") for a in args)
+    paths = [a for a in args if not a.startswith("-")]
+    paths = paths or sorted(glob.glob(os.path.join(LOG_DIR, "*.jsonl")))[-1:]
     if not paths:
         sys.exit("No battle logs found.")
     for p in paths:
-        show(p)
+        show(p, not quiet)
 
 
 if __name__ == "__main__":

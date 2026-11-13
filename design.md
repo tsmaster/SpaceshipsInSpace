@@ -201,7 +201,9 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       with tests on a four-ship world; (2) the computer: ship order, shared
       target, tests that complete battles replay exactly; (3) data and setup
       for the second pair; (4) the screen: selection, dimmed ships, HUD, touch
-      and keyboard; (5) the log viewer; (6) play it and tune.
+      and keyboard; (5) the log viewer (done: `tools/battle_log.py` prints turn
+      headers and a per-ship summary with expected vs actual hits); (6) play it
+      and tune.
     - **Keep control per ship, not per team:** each ship carries a "who
       commands it" setting (human or computer) instead of the code assuming
       team 0 is the human. It costs little now, and the wingman idea below
