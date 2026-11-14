@@ -331,7 +331,10 @@ a hidden state but no choices (no reaction menu, no clues yet).
   the range and the count starts over. You may circle, you need not hold still.
   When the count is reached the station is **inspected** and its state is
   revealed.
-- **Hidden states** (authored per station, never random): *clean* (nothing),
+- **Hidden states** (authored as a set of four, then dealt to the four
+  stations by the battle's seed, one of each every game, so which relay is the
+  trap changes from game to game; the deal uses its own RNG and is written to
+  the start event of the log): *clean* (nothing),
   *damaged* (nothing more than the report; room for repair and story later),
   *hijacked* (the station has guns and wakes when your scan starts), *ambush*
   (hidden raiders appear when the scan finishes).
@@ -372,6 +375,20 @@ a hidden state but no choices (no reaction menu, no clues yet).
     edge. Suggested first try: 1 and 2 together, both only data edits in
     `data/missions/relay_inspection.json`. Left as is until the author says
     whether the difficulty is wanted.
+- **Bot test (2026-11-14, not a human):** a simple scripted pilot (flies to the
+  nearest station, keeps clear of enemies, shoots when it can) wins about 7.5%
+  of 200 seeds with the settings above. Deaths: ambush raiders 115, station
+  guns 37, patrol 33, survived 15. So the **ambush raiders are the main
+  killer, more than the patrol**: they appear 3 hexes from the station while
+  the player is still within 2 of it, and act that same turn. Easing the
+  other threats (patrol on turn 9, station guns damage 2) raised bot wins to
+  about 18% but raider deaths went up (132), because the bot lives to reach
+  the ambush; adding hull 12 took it to about 33% (earlier run, 67 of 200).
+  - *Idea, not built:* give the player one move before the raiders act, so
+    they appear at the end of the round (not mid-round), then the player can
+    flee, shoot first or reposition. Try it on the bot first, together with
+    patrol on turn 9 and guns at damage 2. Tuning is for later.
+  - A bot is only a guide: a person can read the board and retreat.
 - **Later:** clues before the reveal, a reaction menu (wave through, board,
   fire first), repair with the crew engine, the same stations from the
   smuggler's side, campaign stakes.

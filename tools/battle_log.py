@@ -88,6 +88,8 @@ def print_timeline(events):
         if t == "battle_start":
             ships = ", ".join(f"{s['name']} {hx(s['hex'])} f{s['facing']} hp{s['hp']}" for s in e["ships"])
             print(f"{head}START seed={e['seed']} rules=v{e['rules_version']}: {ships}")
+            if e.get("stations"):
+                print("   hidden states: " + ", ".join(f"{st['name']}={st['state']}" for st in e["stations"]))
         elif t == "move":
             path_txt = " ".join(hx(p) for p in e["path"])
             turn = f", turns in place to facing {e['turn_to']}" if e.get("turn_to", -1) >= 0 else ""

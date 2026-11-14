@@ -772,13 +772,16 @@ func test_losing_the_ship_fails_the_mission() -> void:
 
 func test_hijacked_guns_draw_and_can_be_shot() -> void:
 	var sandbox := await _mission_sandbox()
-	var st: RelayMission.Station = sandbox.duel.mission.stations[1]
-	sandbox.duel.active.hex = Hex.neighbor(Hex.neighbor(st.hex, 3), 3)
+	var st: RelayMission.Station = sandbox.duel.mission.stations.filter(func(x: RelayMission.Station) -> bool: return x.state == "hijacked")[0]
+	for h in Hex.ring(st.hex, 2):
+		if sandbox.sandbox.map.contains(h) and not sandbox.sandbox.is_occupied(h):
+			sandbox.duel.active.hex = h
+			break
 	sandbox.duel.hold_position()
 	sandbox.hold_fire()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_bool(st.awake).is_true()
-	assert_str(sandbox._hud.text).contains("Relay 2 hull 6/6")
+	assert_str(sandbox._hud.text).contains("%s hull 6/6" % st.name)
 	sandbox.view.queue_redraw()
 	await get_tree().process_frame

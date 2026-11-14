@@ -48,16 +48,29 @@ static func make(p_seed := 1, asteroid_count := -1) -> DuelState:
 	ship.apply_stats(stats.get(p["ship"], {}))
 	w.ships.append(ship)
 	w.bodies.append(SandboxState.Body.new("moon", _at(m._data["moon"])))
-	for spec in m._data["stations"]:
+	# The authored states are dealt out among the stations by the seed (its own
+	# RNG, so the battle's dice are untouched): one of each every game, but not
+	# always at the same relay.
+	var states: Array = m._data["stations"].map(func(spec: Dictionary) -> String: return str(spec["state"]))
+	var deal := GameRng.new(p_seed + 6151)
+	for i in range(states.size() - 1, 0, -1):
+		var j := deal.randi_range(0, i)
+		var swap = states[i]
+		states[i] = states[j]
+		states[j] = swap
+	for i in m._data["stations"].size():
+		var spec: Dictionary = m._data["stations"][i]
 		var st := Station.new()
 		st.name = str(spec["name"])
 		st.hex = _at(spec["at"])
-		st.state = str(spec["state"])
+		st.state = states[i]
 		m.stations.append(st)
 		w.bodies.append(SandboxState.Body.new("relay", st.hex))
 	if asteroid_count < 0:
 		asteroid_count = int(m._data.get("asteroids", 4))
-	return DuelState.start(w, p_seed, asteroid_count, m, {"mission": MISSION_ID})
+	# The hidden states go in the log, so a battle can be studied afterward.
+	var dealt := m.stations.map(func(st: Station) -> Dictionary: return {"name": st.name, "state": st.state})
+	return DuelState.start(w, p_seed, asteroid_count, m, {"mission": MISSION_ID, "stations": dealt})
 
 
 static func load_data() -> Dictionary:
