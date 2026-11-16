@@ -736,7 +736,7 @@ func test_the_menu_offers_the_relay_inspection_mission() -> void:
 func test_the_mission_hud_shows_progress_and_the_patrol_timer() -> void:
 	var sandbox := await _mission_sandbox()
 	assert_str(sandbox._hud.text).contains("Relays inspected 0/4")
-	assert_str(sandbox._hud.text).contains("Patrol due in 6 turns")
+	assert_str(sandbox._hud.text).contains("Patrol due in 8 turns")
 	assert_int(sandbox.view.relays.size()).is_equal(4)
 
 

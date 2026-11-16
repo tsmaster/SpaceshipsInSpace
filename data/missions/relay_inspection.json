@@ -11,7 +11,7 @@
     {"name": "Relay 3", "at": [11, 2], "state": "clean"},
     {"name": "Relay 4", "at": [14, 7], "state": "ambush"}
   ],
-  "turret": {"max_speed": 0, "min_speed": 0, "start_speed": 0, "turn_budget": 0, "skill": 2, "hull": 6, "gun_range": 3, "gun_damage": 3},
-  "ambush": {"ship": "Corsair", "count": 2, "distance": 3},
-  "patrol": {"ship": "Corsair", "turn": 7, "at": [16, 5], "facing": 3}
+  "turret": {"max_speed": 0, "min_speed": 0, "start_speed": 0, "turn_budget": 0, "skill": 2, "hull": 6, "gun_range": 3, "gun_damage": 2},
+  "ambush": {"ship": "Corsair", "count": 1, "distance": 3, "delayed": true},
+  "patrol": {"ship": "Corsair", "turn": 9, "at": [16, 5], "facing": 3}
 }

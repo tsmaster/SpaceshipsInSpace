@@ -27,8 +27,12 @@ var title := ""
 var scan_range := 2
 var scan_turns := 2
 var stations: Array[Station] = []
-var patrol_turn := 7
+var patrol_turn := 9
 var patrol_arrived := false
+## Raiders appear at the start of the next round, so the player
+## gets one move before they can fire.
+var ambush_delay := false
+var _pending_ambush: Station = null
 var _data: Dictionary = {}
 
 
@@ -40,6 +44,7 @@ static func make(p_seed := 1, asteroid_count := -1) -> DuelState:
 	m.scan_range = int(m._data.get("scan_range", 2))
 	m.scan_turns = int(m._data.get("scan_turns", 2))
 	m.patrol_turn = int(m._data["patrol"]["turn"])
+	m.ambush_delay = bool(m._data["ambush"].get("delayed", false))
 	var stats := SandboxState.load_ship_stats()
 	var w := SandboxState.new()
 	w.map = HexMap.new(MAP_COLS, MAP_ROWS)
@@ -121,6 +126,10 @@ func after_side(d: DuelState) -> void:
 
 ## The start of a new round: the patrol comes in on its turn.
 func round_started(d: DuelState) -> void:
+	if _pending_ambush != null:
+		var st := _pending_ambush
+		_pending_ambush = null
+		_ambush(d, st)
 	if not patrol_arrived and d.turn >= patrol_turn:
 		_patrol_arrives(d)
 
@@ -164,7 +173,11 @@ func _inspect(d: DuelState, st: Station, how: String) -> void:
 	d._log("  %s inspected: %s." % [st.name, st.state])
 	d._event("station_inspected", {"station": st.name, "state": st.state, "how": how})
 	if st.state == "ambush":
-		_ambush(d, st)
+		if ambush_delay:
+			d._log("  %s was a trap: raiders are closing in." % st.name)
+			_pending_ambush = st
+		else:
+			_ambush(d, st)
 
 
 ## A hijacked station's guns come up: a ship that cannot move, in its hex.

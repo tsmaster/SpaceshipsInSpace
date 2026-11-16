@@ -339,12 +339,13 @@ a hidden state but no choices (no reaction menu, no clues yet).
   *hijacked* (the station has guns and wakes when your scan starts), *ambush*
   (hidden raiders appear when the scan finishes).
 - **Station guns:** a hijacked station wakes on the first turn of its scan and
-  fires like a computer ship that cannot move (range 3, damage 3, skill 2, hull 6).
+  fires like a computer ship that cannot move (range 3, damage 2, skill 2, hull 6).
   You can finish the scan under fire, leave, or shoot it. Destroying it counts as
   inspecting it.
-- **Ambush:** two Corsairs ("Raider", "Raider II") appear 3 hexes from the
-  station, on the side away from you, facing you, and act that same turn.
-- **Patrol:** a lone Corsair enters from the east edge at the start of turn 7,
+- **Ambush:** one Corsair ("Raider") appears 3 hexes from the station, on the
+  side away from you, facing you. It is **delayed**: it appears at the start
+  of the next round, so you get one move before it can fire.
+- **Patrol:** a lone Corsair enters from the east edge at the start of turn 9,
   whatever you are doing, and hunts you. The HUD warns a turn ahead.
 - **Computer play:** raiders, the patrol and station guns use the duel's
   computer pilot unchanged. A side with no living ships is skipped, so a round
@@ -389,6 +390,15 @@ a hidden state but no choices (no reaction menu, no clues yet).
     flee, shoot first or reposition. Try it on the bot first, together with
     patrol on turn 9 and guns at damage 2. Tuning is for later.
   - A bot is only a guide: a person can read the board and retreat.
+- **Tuned (2026-11-16):** delayed ambush, one raider, patrol on turn 9, guns
+  at damage 2. Bot results over 200 seeds (delay, patrol 9 and guns 2 in all
+  rows except the first): two raiders 23% wins; one raider 45%; one raider at
+  distance 5 57%; one raider with hull 12 67%. Delay alone took the old
+  settings from 7.5% to 13.5%. The author won 1 of 2 plays on the tuned
+  settings, so this is kept. Two raiders (at distance 5) and more hull are
+  the levers to make it harder or easier. The delay is `"delayed": true` on the
+  ambush entry in the mission data. `RULES_VERSION` stays 8, so mission logs
+  made before this change replay with the new numbers and will not match.
 - **Later:** clues before the reveal, a reaction menu (wave through, board,
   fire first), repair with the crew engine, the same stations from the
   smuggler's side, campaign stakes.

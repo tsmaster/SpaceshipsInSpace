@@ -134,27 +134,28 @@ func test_an_ambush_station_releases_raiders_on_the_far_side() -> void:
 	d.skip_fire()  # the second turn: scan complete
 	assert_bool(st.inspected).is_true()
 	var raiders := d.world.ships.filter(func(s: SandboxState.Ship) -> bool: return s.team == 1)
-	assert_int(raiders.size()).is_equal(2)
+	# Delayed: with no enemy left to act, the next round starts at once and
+	# the raider is there, but it is your move first.
+	assert_int(d.turn).is_equal(3)
+	assert_int(raiders.size()).is_equal(1)
 	assert_str(raiders[0].name).is_equal("Raider")
-	assert_str(raiders[1].name).is_equal("Raider II")
-	for r in raiders:
-		assert_int(Hex.distance(r.hex, st.hex)).is_equal(3)
-		assert_int(r.facing).is_equal(Hex.facing_toward(r.hex, me.hex))
-	assert_int(d.side).is_equal(1)  # they act at once
-	# The two farthest options from the player were taken.
+	assert_int(Hex.distance(raiders[0].hex, st.hex)).is_equal(3)
+	assert_int(raiders[0].facing).is_equal(Hex.facing_toward(raiders[0].hex, me.hex))
+	assert_int(d.side).is_equal(0)  # you get a move before it acts
+	# The farthest option from the player was taken.
 	for h in Hex.ring(st.hex, 3):
-		if d.world.map.contains(h) and not raiders.any(func(r: SandboxState.Ship) -> bool: return r.hex == h):
-			assert_int(Hex.distance(h, me.hex)).is_less_equal(Hex.distance(raiders[1].hex, me.hex))
+		if d.world.map.contains(h) and h != raiders[0].hex and not d.world.is_occupied(h):
+			assert_int(Hex.distance(h, me.hex)).is_less_equal(Hex.distance(raiders[0].hex, me.hex))
 
 
 func test_the_patrol_arrives_on_its_turn() -> void:
-	assert_int(m.patrol_in(d)).is_equal(6)
-	while d.turn < 6:
+	assert_int(m.patrol_in(d)).is_equal(8)
+	while d.turn < 8:
 		_pass_turn()
 	assert_int(m.patrol_in(d)).is_equal(1)
 	assert_int(d.world.ships.size()).is_equal(1)
-	_pass_turn()  # now turn 7 has begun
-	assert_int(d.turn).is_equal(7)
+	_pass_turn()  # now turn 9 has begun
+	assert_int(d.turn).is_equal(9)
 	assert_bool(m.patrol_arrived).is_true()
 	assert_int(m.patrol_in(d)).is_equal(-1)
 	var patrol := d.world.ships[1]
