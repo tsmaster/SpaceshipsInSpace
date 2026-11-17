@@ -250,7 +250,7 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
         rule, but the pair may split their fire) and best expected result (the
         most hull removed or the best kill chance this activation; strongest, but
         hard to explain to the player).
-    - **Still open:** whether a wreck should block its hex (current answer: no).
+    - **Wrecks (2026-11-17):** a destroyed ship stays on the map as a wreck that blocks its hex for movement and for rocks pushing in, and spawns avoid it. It does not block the line of fire. Drawn as dim broken hull lines. `RULES_VERSION` is 9, so older logs no longer replay.
   - **Ideas, not chosen (an AI wingman):** the player flies one ship and the
     computer flies a wingman, as in Wing Commander. The author does not want
     that for now, since it turns squad tactics into a pilot game, but it is
@@ -397,7 +397,7 @@ a hidden state but no choices (no reaction menu, no clues yet).
   settings from 7.5% to 13.5%. The author won 1 of 2 plays on the tuned
   settings, so this is kept. Two raiders (at distance 5) and more hull are
   the levers to make it harder or easier. The delay is `"delayed": true` on the
-  ambush entry in the mission data. `RULES_VERSION` stays 8, so mission logs
+  ambush entry in the mission data. Mission logs
   made before this change replay with the new numbers and will not match.
 - **Later:** clues before the reveal, a reaction menu (wave through, board,
   fire first), repair with the crew engine, the same stations from the

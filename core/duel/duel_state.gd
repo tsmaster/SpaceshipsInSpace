@@ -20,7 +20,7 @@ signal event_logged(event: Dictionary)
 signal drifted(moves: Array)
 
 ## Bump when a rules change would make old battle logs replay differently.
-const RULES_VERSION := 8
+const RULES_VERSION := 9
 
 const HAZARDS := [
 	"hull stress (1 damage)",
@@ -162,13 +162,16 @@ func throttle_options(ship: SandboxState.Ship) -> Array[int]:
 	return out
 
 
-## True if the ship cannot enter this hex (off the map, a body, another ship).
+## True if the ship cannot enter this hex (off the map, a body, a wreck,
+## another ship).
 func is_blocked(ship: SandboxState.Ship, h: Vector2i) -> bool:
 	if not world.map.contains(h):
 		return true
 	for body in world.bodies:
 		if body.hex == h:
 			return true
+	if world.wreck_at(h) != null:
+		return true
 	var other := world.ship_at(h)
 	return other != null and other != ship
 
@@ -501,7 +504,7 @@ func _solid_body_at(h: Vector2i) -> SandboxState.Body:
 
 ## True if a ship pushed into this hex would have nowhere to go.
 func _push_blocked(h: Vector2i) -> bool:
-	if not world.map.contains(h) or world.ship_at(h) != null:
+	if not world.map.contains(h) or world.ship_at(h) != null or world.wreck_at(h) != null:
 		return true
 	for b in world.bodies:
 		if b.hex == h:

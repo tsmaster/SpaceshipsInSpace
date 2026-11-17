@@ -34,6 +34,24 @@ func test_throttle_moves_one_step_and_respects_limits() -> void:
 	assert_array(duel.throttle_options(me)).is_equal([0, 1, 2])
 
 
+func test_a_wreck_blocks_its_hex_but_not_the_line_of_fire() -> void:
+	var spot := Hex.neighbor(me.hex, me.facing)
+	var third := SandboxState.Ship.new("Third", 1, "wedge", spot, 0)
+	duel.world.ships.append(third)
+	assert_bool(duel.is_blocked(me, spot)).is_true()
+	duel._damage(third, 100)
+	assert_bool(third.alive).is_false()
+	assert_object(duel.world.wreck_at(spot)).is_same(third)
+	assert_object(duel.world.ship_at(spot)).is_null()
+	assert_bool(duel.is_blocked(me, spot)).is_true()
+	assert_bool(duel.world.is_occupied(spot)).is_true()
+	for o in duel.step_options(me, me.hex, me.facing):
+		assert_bool(o["hex"] == spot).is_false()
+	# It does not hide a ship behind it.
+	var line := Hex.line_clear(me.hex, Hex.neighbor(spot, me.facing), func(h: Vector2i) -> bool: return duel.world.bodies.any(func(b: SandboxState.Body) -> bool: return b.hex == h))
+	assert_bool(line).is_true()
+
+
 func test_a_ship_can_go_straight_or_turn_one_side() -> void:
 	var opts := duel.step_options(me, me.hex, me.facing)
 	assert_int(opts.size()).is_equal(3)

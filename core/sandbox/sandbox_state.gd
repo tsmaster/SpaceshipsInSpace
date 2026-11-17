@@ -144,10 +144,19 @@ func ship_at(h: Vector2i) -> Ship:
 	return null
 
 
-## True if a ship or a body is in this hex.
+## The wreck of a destroyed ship in this hex, or null. A wreck blocks the hex
+## (no one flies through it) but not the line of fire.
+func wreck_at(h: Vector2i) -> Ship:
+	for ship in ships:
+		if not ship.alive and ship.hex == h:
+			return ship
+	return null
+
+
+## True if a ship, a wreck or a body is in this hex.
 func is_occupied(h: Vector2i) -> bool:
 	for ship in ships:
-		if ship.alive and ship.hex == h:
+		if ship.hex == h:
 			return true
 	for body in bodies:
 		if body.hex == h:

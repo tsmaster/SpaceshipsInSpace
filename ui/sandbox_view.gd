@@ -171,11 +171,39 @@ func _draw() -> void:
 		if gone is SandboxState.Body and not state.bodies.has(gone):
 			_draw_asteroid(_center(gone, gone.hex), _layout.size * 0.55, rock_seed(gone), Color(ASTEROID_TAN, 1.0 - _slide_t))
 	for ship in state.ships:
+		if not ship.alive and ship.hull != "station":
+			_draw_wreck(ship)
+	for ship in state.ships:
 		if ship.alive:
 			if ship.hull == "station":
 				_draw_station_hull(ship)  # the relay's own icon is its picture
 			else:
 				_draw_ship(ship)
+
+
+## What is left of a destroyed ship: its hull outline broken into separate
+## shards, each shorter, turned and pushed outward, with a few specks between.
+## Bright enough to read as metal, not as a faded ship. It blocks the hex, so it
+## stays on the map. The scatter comes from the hex, so it is steady every frame.
+func _draw_wreck(ship: SandboxState.Ship) -> void:
+	var color: Color = TEAM_COLORS[ship.team % TEAM_COLORS.size()].darkened(0.25)
+	var center := _center(ship, ship.hex)
+	var scale := _layout.size * 0.62
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ship.hex.x * 73856093 ^ ship.hex.y * 19349663
+	var angle := Hex.facing_angle(ship.facing)
+	for line in VectorShapes.place(VectorShapes.HULLS[ship.hull], center, angle, scale):
+		for i in range(line.size() - 1):
+			var mid := (line[i] + line[i + 1]) * 0.5
+			var half := (line[i + 1] - line[i]) * 0.5 * rng.randf_range(0.5, 0.9)
+			half = half.rotated(rng.randf_range(-0.9, 0.9))
+			var out := mid - center
+			var push := (out.normalized() if out.length() > 0.5 else Vector2.from_angle(rng.randf() * TAU)) * _layout.size * rng.randf_range(0.15, 0.4)
+			var at := mid + push
+			_glow(PackedVector2Array([at - half, at + half]), color)
+	for i in 4:
+		var spot := center + Vector2.from_angle(rng.randf() * TAU) * _layout.size * rng.randf_range(0.25, 0.7)
+		_glow_circle(spot, _layout.size * 0.04, color)
 
 
 func _draw_ship(ship: SandboxState.Ship) -> void:
