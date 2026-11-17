@@ -27,6 +27,29 @@ def hit_chance(need):
     return max(0, min(10, 11 - need)) / 10 if need > 1 else 0.9
 
 
+def last_hexes(events):
+    """The last known hex of every ship, by name, event by event."""
+    spots = {}
+    for e in events:
+        for sh in e.get("ships", []) if isinstance(e.get("ships"), list) else []:
+            if isinstance(sh, dict) and "hex" in sh:
+                spots[sh["name"]] = sh["hex"]
+        if e["type"] == "move_result":
+            spots[e["ship"]] = e["hex"]
+        if e["type"] == "station_wakes":
+            spots[e["station"]] = e["hex"]
+        yield e, dict(spots)
+
+
+def wreck_spots(events):
+    """Where each destroyed ship lies, in order of destruction."""
+    out = {}
+    for e, spots in last_hexes(events):
+        if e["type"] == "destroyed" and e["ship"] in spots:
+            out[e["ship"]] = spots[e["ship"]]
+    return out
+
+
 def summarize(events):
     ships = {}
     teams = {}
@@ -52,6 +75,9 @@ def summarize(events):
                     ships[e["target"]] = {"shots": 0, "hits": 0, "dmg": 0, "exp": 0.0, "taken": 0}
                 if e["target"] in ships:
                     ships[e["target"]]["taken"] += e["damage"]
+    wrecks = wreck_spots(events)
+    if wrecks:
+        print("Wrecks: " + ", ".join(f"{n} {hx(h)}" for n, h in wrecks.items()))
     done = [e for e in events if e["type"] == "station_inspected"]
     if done:
         print(f"Stations inspected: {len(done)} (" + ", ".join(e["station"] for e in done) + ")")
@@ -68,7 +94,13 @@ def summarize(events):
     end = [e for e in events if e["type"] in ("battle_end", "battle_abandoned")]
     if end:
         e = end[-1]
-        print("  Result: " + (f"side {e['winner']} won on turn {e['turn']}" if e["type"] == "battle_end" else f"abandoned ({e['reason']})"))
+        mission = any(x["type"] == "battle_start" and x.get("mission") for x in events)
+        if e["type"] == "battle_abandoned":
+            print(f"  Result: abandoned ({e['reason']})")
+        elif mission:
+            print(f"  Result: mission {'COMPLETE' if e['winner'] == 0 else 'FAILED'} on turn {e['turn']}")
+        else:
+            print(f"  Result: side {e['winner']} won on turn {e['turn']}")
 
 
 def show(path, timeline=True):
@@ -82,7 +114,7 @@ def show(path, timeline=True):
 
 
 def print_timeline(events):
-    for e in events:
+    for e, spots in last_hexes(events):
         t, who = e["type"], e.get("ship", "")
         head = f"T{e['turn']} s{e['side']} "
         if t == "battle_start":
@@ -120,7 +152,10 @@ def print_timeline(events):
             print(f"{head}AMBUSH at {e['station']}: {', '.join(e['ships'])} appear")
         elif t == "patrol_arrives":
             print(f"{head}{e['ship']} arrives at {hx(e['hex'])}")
-        elif t in ("hold_fire", "hold_position", "destroyed", "wobble"):
+        elif t == "destroyed":
+            where = f", wreck at {hx(spots[who])}" if who in spots else ""
+            print(f"{head}destroyed {who}{where}")
+        elif t in ("hold_fire", "hold_position", "wobble"):
             print(f"{head}{t.replace('_', ' ')} {who}")
         elif t in ("battle_end", "battle_abandoned"):
             extra = f"winner side {e['winner']}" if t == "battle_end" else e["reason"]
