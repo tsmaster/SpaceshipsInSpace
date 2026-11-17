@@ -41,6 +41,9 @@ var asteroid_count := 6
 
 ## Show the on-screen button column and the touch wording (tests may set it).
 var touch_controls := TouchTheme.wanted()
+## A frames-per-second readout in the top right corner.
+var show_fps := TouchTheme.show_fps()
+var _fps_label: Label
 
 ## Pause between the computer's move and its shot, so you can follow it.
 var enemy_delay := 0.7
@@ -96,6 +99,17 @@ func build() -> void:
 	heading.position = Vector2(16, 12)
 	heading.add_theme_color_override("font_color", TitleContext.GREEN)
 	screen.add_child(heading)
+
+	if show_fps:
+		_fps_label = Label.new()
+		_fps_label.anchor_left = 1.0
+		_fps_label.anchor_right = 1.0
+		_fps_label.offset_left = -160
+		_fps_label.offset_right = -16
+		_fps_label.offset_top = 12
+		_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_fps_label.add_theme_color_override("font_color", HINT_GREEN)
+		screen.add_child(_fps_label)
 
 	_hud = Label.new()
 	_hud.position = Vector2(16, 38)
@@ -490,6 +504,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # -- Display ----------------------------------------------------------------
+
+
+func _process(_delta: float) -> void:
+	if _fps_label != null:
+		_fps_label.text = "%d fps" % Engine.get_frames_per_second()
 
 
 func _refresh() -> void:

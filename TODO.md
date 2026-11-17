@@ -23,7 +23,7 @@ in `design.md`; references go in `docs/references.md`.
       release, a moving press is a drag.
     - Desktop preview of the touch layout: `./run_sis.sh -- --touch-ui`.
   - Still to try:
-    - **Frame rate** on the phone (not measured), and battery or heat over a
+    - **Frame rate** on the phone (not measured; an fps readout now shows in debug builds, or with `-- --fps` on desktop), and battery or heat over a
       long duel.
     - A **zoom reset** control (today: pinch all the way out) and maybe
       double-tap to zoom.

@@ -717,6 +717,18 @@ func _mission_sandbox() -> SandboxContext:
 	return sandbox
 
 
+func test_the_frame_rate_readout_is_off_by_default_and_shows_when_asked() -> void:
+	var plain := await _mission_sandbox()
+	assert_object(plain._fps_label).is_null()
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.show_fps = true
+	await parent.replace_child(sandbox)
+	assert_object(sandbox._fps_label).is_not_null()
+	sandbox._process(0.0)
+	assert_str(sandbox._fps_label.text).ends_with("fps")
+
+
 func test_the_menu_offers_the_relay_inspection_mission() -> void:
 	var root := QuietRoot.new()
 	add_child(root)
