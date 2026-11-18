@@ -185,8 +185,17 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       88-112 in the Corsair's favor over 200 seeds; a person flying the
       Starling's speed should do better than the computer pilot. Hull 9 vs 10
       matters because each hit does 3: a Starling dies in 3 hits and a
-      Corsair in 4, so hulls of 10 to 12 behave the same. Not yet used: gun
-      range, gun damage and minimum speed as ways to differ further.
+      Corsair in 4, so hulls of 10 to 12 behave the same.
+      **Guns (2026-11-18):** the Starling reaches farther (gun range 8, the
+      Corsair 6) and the Corsair hits harder (damage 4, the Starling 3).
+      Computer-vs-computer over 300 seeds: 1v1 went from 137-163 to 149-151
+      (Starling side first); 2v2 from 135-165 to 120-178 (the second side, with
+      a Corsair and a Starling II, wins more). Range 7 changed nothing, since
+      the computer pilot rarely shoots from that far; damage 5 swung 1v1 to
+      58-242. Damage 4 barely changes hits to kill (a Starling still dies in 3
+      hits), so it mainly shows in how fast hull drains. Worth watching: the
+      2v2 lean toward the Corsair side. Not yet used: minimum speed as a way to
+      differ further.
       Sides start on opposite edges of the 17 x 11 map (columns 2 and 14), the
       two ships of a side two rows apart (rows 4 and 6; the duel keeps row 5),
       facing each other, with the same clear zone around each ship that the

@@ -569,8 +569,8 @@ func test_an_enemy_on_our_tail_comes_before_a_weaker_one() -> void:
 
 func test_a_wingman_too_far_off_to_help_does_not_chase_the_tailer() -> void:
 	var d := _skirmish()
-	_put(d.world.ships[1], 8, 5, 0)  # Corsair flying east
-	_put(d.world.ships[0], 6, 5, 0)  # Starling right behind it: tailing
+	_put(d.world.ships[1], 6, 5, 0)  # Corsair flying east
+	_put(d.world.ships[0], 4, 5, 0)  # Starling right behind it: tailing
 	_put(d.world.ships[3], 16, 9, 3)  # Starling II, far from the tailer
 	_put(d.world.ships[2], 14, 9, 0)  # Corsair II (yours), in Starling II's range and nearly dead
 	d.world.ships[2].hp = 2
