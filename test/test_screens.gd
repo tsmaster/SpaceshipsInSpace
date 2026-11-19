@@ -729,6 +729,15 @@ func test_the_frame_rate_readout_is_off_by_default_and_shows_when_asked() -> voi
 	assert_str(sandbox._fps_label.text).ends_with("fps")
 
 
+func test_your_gun_range_is_shown_for_the_ship_you_plan_with() -> void:
+	var sandbox := await _mission_sandbox()
+	sandbox._refresh()
+	var rings: Array = sandbox.view.range_rings
+	assert_int(rings.size()).is_equal(1)
+	assert_int(rings[0]["range"]).is_equal(sandbox.duel.active.gun_range)
+	assert_bool(rings[0]["hex"] == sandbox.plan_end()["hex"]).is_true()
+
+
 func test_the_menu_offers_the_relay_inspection_mission() -> void:
 	var root := QuietRoot.new()
 	add_child(root)

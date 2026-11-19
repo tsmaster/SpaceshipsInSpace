@@ -531,6 +531,7 @@ func _refresh() -> void:
 		for t in duel.targets_for(duel.active):
 			marks.append({"hex": t.hex, "color": TARGET})
 	view.marks = marks
+	view.range_rings = _range_rings()
 	view.relays = _relay_marks()
 	view.dimmed = sandbox.ships.filter(func(s: SandboxState.Ship) -> bool: return duel.has_acted(s))
 	view.preview_ship = duel.active if _can_plan() and plan_speed == 0 else null
@@ -585,6 +586,19 @@ func _refresh_buttons() -> void:
 
 
 ## What the view draws for each relay station.
+## The edge of your active ship's gun range: from where the planned move ends
+## while you plan, from where it stands while you choose a shot.
+func _range_rings() -> Array:
+	var ship := duel.active
+	if ship == null or ship.team != 0 or not ship.alive or duel.phase == DuelState.Phase.OVER:
+		return []
+	if _can_plan():
+		return [{"hex": plan_end()["hex"], "range": ship.gun_range, "color": SAFE}]
+	if duel.phase == DuelState.Phase.FIRE:
+		return [{"hex": ship.hex, "range": ship.gun_range, "color": SAFE}]
+	return []
+
+
 func _relay_marks() -> Array:
 	var out := []
 	if duel.mission == null:
