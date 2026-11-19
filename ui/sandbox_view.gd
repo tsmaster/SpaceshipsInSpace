@@ -50,8 +50,8 @@ var relays: Array = []:
 		relays = value
 		queue_redraw()
 
-## Gun ranges to show: {hex, range, color}. The hexes exactly `range` away are
-## outlined faintly (the edge of what that gun reaches).
+## Gun ranges to show: {hexes, color}. The hexes are the edge of what a gun can
+## hit (exactly at its range, in line of sight); each is outlined faintly.
 var range_rings: Array = []:
 	set(value):
 		range_rings = value
@@ -162,11 +162,10 @@ func _draw() -> void:
 			for h in Hex.ring(info["hex"], info["range"]):
 				draw_polyline(_closed(_layout.corners(h)), Color(RELAY_BLUE, 0.35), 2.0, true)
 	for ring in range_rings:
-		for h in Hex.ring(ring["hex"], ring["range"]):
-			if state.map.contains(h):
-				var pts := _closed(_layout.corners(h))
-				draw_polyline(pts, Color(ring["color"], 0.12), 5.0, true)
-				draw_polyline(pts, Color(ring["color"], 0.45), 1.5, true)
+		for h: Vector2i in ring["hexes"]:
+			var pts := _closed(_layout.corners(h))
+			draw_polyline(pts, Color(ring["color"], 0.12), 5.0, true)
+			draw_polyline(pts, Color(ring["color"], 0.45), 1.5, true)
 	for body in state.bodies:
 		var center := _center(body, body.hex)
 		if body.kind == "relay":

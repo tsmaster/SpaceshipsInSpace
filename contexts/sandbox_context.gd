@@ -586,17 +586,23 @@ func _refresh_buttons() -> void:
 
 
 ## What the view draws for each relay station.
-## The edge of your active ship's gun range: from where the planned move ends
-## while you plan, from where it stands while you choose a shot.
+## The edge of your active ship's gun range, minus the hexes a rock, planet or
+## station hides from it: from where the planned move ends while you plan, from
+## where it stands while you choose a shot.
 func _range_rings() -> Array:
 	var ship := duel.active
 	if ship == null or ship.team != 0 or not ship.alive or duel.phase == DuelState.Phase.OVER:
 		return []
+	var origin := ship.hex
 	if _can_plan():
-		return [{"hex": plan_end()["hex"], "range": ship.gun_range, "color": SAFE}]
-	if duel.phase == DuelState.Phase.FIRE:
-		return [{"hex": ship.hex, "range": ship.gun_range, "color": SAFE}]
-	return []
+		origin = plan_end()["hex"]
+	elif duel.phase != DuelState.Phase.FIRE:
+		return []
+	var hexes: Array[Vector2i] = []
+	for h in Hex.ring(origin, ship.gun_range):
+		if sandbox.map.contains(h) and not sandbox.bodies.any(func(b: SandboxState.Body) -> bool: return b.hex == h) and duel.has_line_of_sight(origin, h):
+			hexes.append(h)
+	return [{"hexes": hexes, "color": SAFE}]
 
 
 func _relay_marks() -> Array:

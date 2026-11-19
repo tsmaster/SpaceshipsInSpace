@@ -734,8 +734,29 @@ func test_your_gun_range_is_shown_for_the_ship_you_plan_with() -> void:
 	sandbox._refresh()
 	var rings: Array = sandbox.view.range_rings
 	assert_int(rings.size()).is_equal(1)
-	assert_int(rings[0]["range"]).is_equal(sandbox.duel.active.gun_range)
-	assert_bool(rings[0]["hex"] == sandbox.plan_end()["hex"]).is_true()
+	var origin: Vector2i = sandbox.plan_end()["hex"]
+	var range: int = sandbox.duel.active.gun_range
+	for h: Vector2i in rings[0]["hexes"]:
+		assert_int(Hex.distance(origin, h)).is_equal(range)
+		assert_bool(sandbox.duel.has_line_of_sight(origin, h)).is_true()
+
+
+func test_the_range_edge_leaves_a_gap_behind_a_rock() -> void:
+	var sandbox := await _mission_sandbox()
+	var me: SandboxState.Ship = sandbox.duel.active
+	var rock_hex := Hex.neighbor(me.hex, 0)
+	sandbox.sandbox.bodies.append(SandboxState.Body.new("moon", rock_hex))
+	sandbox._refresh()
+	var shown: Array = sandbox.view.range_rings[0]["hexes"]
+	var behind := me.hex
+	for i in me.gun_range:
+		behind = Hex.neighbor(behind, 0)
+	assert_bool(shown.has(behind)).is_false()
+	var away := me.hex
+	for i in me.gun_range:
+		away = Hex.neighbor(away, 3)
+	if sandbox.sandbox.map.contains(away):
+		assert_bool(shown.has(away)).is_true()
 
 
 func test_the_menu_offers_the_relay_inspection_mission() -> void:
