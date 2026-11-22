@@ -88,8 +88,21 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
     behind the target needs 2 less on the d10, and from the quarter either side of
     that, 1 less. The computer pilot tries to get behind you and stay out of your
     tail arc. Constants are in `core/duel/duel_state.gd`.
+  - **Gentler distance penalty (2026-11-21, trying it):** the need grows by
+    0.75 of a point per hex beyond the first, rounded
+    (`5 + round(0.75 * (distance - 1)) - skill - tail bonus`), where it used
+    to grow by a full point per hex. Close shots are unchanged; a skill-3
+    shooter at range 6 goes from 40% to 50% and at range 8 from 20% to 40%.
+    The author's play showed first volleys at range 6 or 7 doing almost nothing
+    while the enemy stepped in to range 3 and fired at 50 to 70%, and the
+    Starling's range 8 was nearly useless. Computer-vs-computer (300 seeds):
+    0.75 keeps balance (2v2 152-146, 1v1 172-128); 0.5 evens 1v1 but tilts 2v2
+    back to side 1 (136-162) and shortens battles. The computer pilot hardly
+    uses range, so this tells us little about how a person will feel it.
+    `DuelState.distance_slope` holds the number; `RULES_VERSION` is 11.
   - **Watch: the hit floor at point-blank range.** The need is
-    `4 + distance - skill - tail bonus`, clamped to 2..10 on a d10. At range 1 a
+    `4 + distance - skill - tail bonus` (before the change above), clamped to
+    2..10 on a d10. At range 1 a
     skill-3 shooter already needs 2 before any tail bonus, so tailing earns
     nothing up close (seen in the first lost 2v2 log, where "tail+1" and
     "tail+2" shots changed nothing), and a natural 1 always misses, so no shot
@@ -196,7 +209,13 @@ Two tactical engines in total: the **hex ship engine** and the **crew-on-grid en
       hits), so it mainly shows in how fast hull drains. Worth watching: the
       2v2 lean toward the Corsair side. Not yet used: minimum speed as a way to
       differ further.
-      Sides start on opposite edges of the 17 x 11 map (columns 2 and 14), the
+      Sides start on opposite edges of the 17 x 11 map (columns 1 and 15, **moved
+      out from 2 and 14 on 2026-11-20**: the enemy Corsair's reach on turn 1 is
+      speed 3 plus range 6 = 9, so a 12-hex gap gave the second mover a free first
+      shot. Computer-vs-computer over 300 seeds: 2v2 went from 120-178 to
+      146-152, 1v1 from 149-151 to 171-129 toward the Starling side; columns 0
+      and 16 tipped it toward side 0 and leave no room to turn; `RULES_VERSION` is
+      10, since the start hexes changed and old logs no longer replay), the
       two ships of a side two rows apart (rows 4 and 6; the duel keeps row 5),
       facing each other, with the same clear zone around each ship that the
       rocks already respect.

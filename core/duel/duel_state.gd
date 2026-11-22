@@ -20,7 +20,7 @@ signal event_logged(event: Dictionary)
 signal drifted(moves: Array)
 
 ## Bump when a rules change would make old battle logs replay differently.
-const RULES_VERSION := 9
+const RULES_VERSION := 11
 
 const HAZARDS := [
 	"hull stress (1 damage)",
@@ -320,9 +320,15 @@ func can_see(ship: SandboxState.Ship, target: SandboxState.Ship) -> bool:
 	return Hex.distance(ship.hex, target.hex) <= ship.gun_range and has_line_of_sight(ship.hex, target.hex)
 
 
+## How much each hex of distance beyond the first adds to the roll needed (1.0
+## is a point per hex; lower makes long shots easier).
+static var distance_slope := 0.75
+
+
 ## The d10 roll needed to hit: closer and more skilled is easier.
 func hit_need(ship: SandboxState.Ship, target: SandboxState.Ship) -> int:
-	var need := 4 + Hex.distance(ship.hex, target.hex) - ship.skill
+	var far := roundi((Hex.distance(ship.hex, target.hex) - 1) * distance_slope)
+	var need := 5 + far - ship.skill
 	return clampi(need - tail_bonus(ship.hex, target.hex, target.facing), 2, 10)
 
 

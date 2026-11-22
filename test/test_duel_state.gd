@@ -511,6 +511,19 @@ func _put(ship: SandboxState.Ship, col: int, row: int, facing: int) -> void:
 	ship.facing = facing
 
 
+func test_the_roll_needed_grows_by_three_quarters_of_a_point_per_hex() -> void:
+	# Starling (skill 3) shooting a target facing away from the shot (no tail
+	# bonus): need = 2 + round(0.75 * (distance - 1)).
+	var shooter := SandboxState.Ship.new("A", 0, "arrow", HexMap.offset_to_axial(0, 5), 0)
+	shooter.skill = 3
+	var target := SandboxState.Ship.new("B", 1, "wedge", HexMap.offset_to_axial(0, 5), 0)
+	var expected := {1: 2, 2: 3, 3: 4, 4: 4, 5: 5, 6: 6, 7: 7, 8: 7}
+	for d in expected:
+		target.hex = shooter.hex + Vector2i(d, 0)
+		target.facing = 3  # nose toward the shooter: no tail bonus
+		assert_int(duel.hit_need(shooter, target)).is_equal(expected[d])
+
+
 func test_two_on_two_gives_each_side_one_of_each_ship() -> void:
 	var d := _four_ships()
 	var names := d.world.ships.map(func(sh: SandboxState.Ship) -> String: return sh.name)
@@ -527,10 +540,10 @@ func test_two_on_two_gives_each_side_one_of_each_ship() -> void:
 	assert_int(d.world.ships[2].hp).is_equal(d.world.ships[1].hp)
 
 
-func test_the_one_on_one_setup_is_unchanged() -> void:
+func test_the_one_on_one_ships_start_in_columns_1_and_15() -> void:
 	assert_int(duel.world.ships.size()).is_equal(2)
-	assert_vector(duel.world.ships[0].hex).is_equal(HexMap.offset_to_axial(2, 5))
-	assert_vector(duel.world.ships[1].hex).is_equal(HexMap.offset_to_axial(14, 5))
+	assert_vector(duel.world.ships[0].hex).is_equal(HexMap.offset_to_axial(1, 5))
+	assert_vector(duel.world.ships[1].hex).is_equal(HexMap.offset_to_axial(15, 5))
 
 
 ## Our two ships close in on two enemies, all in range and in the clear.

@@ -77,9 +77,9 @@ static func make_default(per_side := 1) -> SandboxState:
 	var stats := load_ship_stats()
 	for i in per_side:
 		var row := 5 + 2 * i - (per_side - 1)
-		var specs := [["Starling", 0, "arrow", 2, 0], ["Corsair", 1, "wedge", 14, 3]]
+		var specs := [["Starling", 0, "arrow", 1, 0], ["Corsair", 1, "wedge", 15, 3]]
 		if i % 2 == 1:
-			specs = [["Corsair", 0, "wedge", 2, 0], ["Starling", 1, "arrow", 14, 3]]
+			specs = [["Corsair", 0, "wedge", 1, 0], ["Starling", 1, "arrow", 15, 3]]
 		for spec in specs:
 			var base: String = spec[0]
 			var ship := Ship.new(base if i == 0 else "%s %s" % [base, NUMERALS[i]], spec[1], spec[2], HexMap.offset_to_axial(spec[3], row), spec[4])
