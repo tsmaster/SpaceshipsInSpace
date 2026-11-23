@@ -106,6 +106,12 @@ func pan_by(delta: Vector2) -> void:
 	queue_redraw()
 
 
+## Back to the whole map in view.
+func reset_view() -> void:
+	camera.reset()
+	queue_redraw()
+
+
 func is_sliding() -> bool:
 	return not _slides.is_empty()
 

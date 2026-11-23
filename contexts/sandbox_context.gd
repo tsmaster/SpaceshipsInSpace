@@ -8,6 +8,8 @@ extends ScreenContext
 ## hex or ship on the map, and use the buttons for speed, turning, undo, go.
 ## The map zooms and pans: pinch and drag with fingers, or wheel and drag with
 ## the mouse (a drag that moves more than a few pixels is never a click).
+## Home or a middle click puts the whole map back in view; on touch a Fit map
+## button shows while the map is zoomed.
 
 signal back_requested
 
@@ -63,6 +65,7 @@ var _slower: Button
 var _faster: Button
 var _turn_left: Button
 var _turn_right: Button
+var _fit: Button
 var _undo: Button
 var _next_ship: Button
 var _go: Button
@@ -95,7 +98,7 @@ func build() -> void:
 
 	var heading := Label.new()
 	var title := "Relay Inspection" if relay_mission else "Ship Duel"
-	heading.text = title if touch_controls else title + "    (Esc: back, R: restart)"
+	heading.text = title if touch_controls else title + "    (Esc: back, R: restart, Home: fit map)"
 	heading.position = Vector2(16, 12)
 	heading.add_theme_color_override("font_color", TitleContext.GREEN)
 	screen.add_child(heading)
@@ -146,6 +149,8 @@ func _build_touch_controls() -> void:
 	_buttons.offset_bottom = -12
 	_buttons.add_theme_constant_override("separation", 8)
 	screen.add_child(_buttons)
+	_fit = _add_button("Fit map", reset_view)
+	_fit.visible = false  # only while zoomed, so it does not crowd the column
 	_slower = _add_button("Slower", change_speed.bind(-1))
 	_faster = _add_button("Faster", change_speed.bind(1))
 	_turn_left = _add_button("Turn left", turn_in_place.bind(1))
@@ -417,6 +422,8 @@ func _mouse_button(event: InputEventMouseButton) -> void:
 		match event.button_index:
 			MOUSE_BUTTON_RIGHT:
 				undo_step()
+			MOUSE_BUTTON_MIDDLE:
+				reset_view()
 			MOUSE_BUTTON_WHEEL_UP:
 				view.zoom_at(local, WHEEL_ZOOM)
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -501,12 +508,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_start_duel()
 		elif event.keycode == KEY_TAB:
 			cycle_ship(-1 if event.shift_pressed else 1)
+		elif event.keycode == KEY_HOME:
+			reset_view()
 
 
 # -- Display ----------------------------------------------------------------
 
 
+## Whole map in view again (zoom 1, centered).
+func reset_view() -> void:
+	view.reset_view()
+
+
 func _process(_delta: float) -> void:
+	if _fit != null:
+		_fit.visible = view.camera.zoom > 1.001 or view.camera.pan.length() > 1.0
 	if _fps_label != null:
 		_fps_label.text = "%d fps" % Engine.get_frames_per_second()
 

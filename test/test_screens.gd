@@ -387,7 +387,7 @@ func test_touch_buttons_exist_only_when_asked_for() -> void:
 	assert_object(plain._buttons).is_null()
 	var touch := await _touch_sandbox()
 	assert_object(touch._buttons).is_not_null()
-	assert_int(touch._buttons.get_child_count()).is_equal(7)
+	assert_int(touch._buttons.get_child_count()).is_equal(8)  # includes the Fit map button, hidden until zoomed
 
 
 func test_touch_go_is_disabled_until_the_move_is_planned() -> void:
@@ -521,6 +521,35 @@ func test_the_wheel_zooms() -> void:
 	assert_float(sandbox.view.camera.zoom).is_greater(1.0)
 	_mouse(sandbox, MOUSE_BUTTON_WHEEL_DOWN, true, at)
 	assert_float(sandbox.view.camera.zoom).is_equal_approx(1.0, 0.001)
+
+
+func test_home_and_a_middle_click_fit_the_whole_map_back() -> void:
+	var sandbox := await _stopped_sandbox()
+	var at := sandbox.view.global_position + sandbox.view.size / 2.0
+	sandbox.view.zoom_at(sandbox.view.size / 2.0, 3.0)
+	sandbox.view.pan_by(Vector2(40, 10))
+	var home := InputEventKey.new()
+	home.keycode = KEY_HOME
+	home.pressed = true
+	sandbox._unhandled_input(home)
+	assert_float(sandbox.view.camera.zoom).is_equal(1.0)
+	assert_vector(sandbox.view.camera.pan).is_equal(Vector2.ZERO)
+	sandbox.view.zoom_at(sandbox.view.size / 2.0, 2.0)
+	_mouse(sandbox, MOUSE_BUTTON_MIDDLE, true, at)
+	assert_float(sandbox.view.camera.zoom).is_equal(1.0)
+
+
+func test_the_fit_map_button_shows_only_while_zoomed() -> void:
+	var sandbox := await _touch_sandbox()
+	sandbox._process(0.0)
+	assert_bool(sandbox._fit.visible).is_false()
+	sandbox.view.zoom_at(sandbox.view.size / 2.0, 2.0)
+	sandbox._process(0.0)
+	assert_bool(sandbox._fit.visible).is_true()
+	sandbox._fit.pressed.emit()
+	sandbox._process(0.0)
+	assert_float(sandbox.view.camera.zoom).is_equal(1.0)
+	assert_bool(sandbox._fit.visible).is_false()
 
 
 func _finger(sandbox: SandboxContext, index: int, at: Vector2, pressed := true) -> void:

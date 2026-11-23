@@ -25,8 +25,8 @@ in `design.md`; references go in `docs/references.md`.
   - Still to try:
     - **Frame rate** on the phone (not measured; an fps readout now shows in debug builds, or with `-- --fps` on desktop), and battery or heat over a
       long duel.
-    - A **zoom reset** control (today: pinch all the way out) and maybe
-      double-tap to zoom.
+    - Maybe double-tap to zoom. (Zoom reset is done: Home or a middle click on
+      desktop, a Fit map button on touch while zoomed.)
     - Portrait layout (the game is locked to landscape).
     - Small-screen polish: HUD and battle log size, tap targets for the
       smallest map items, the pre-start title and credits screens on wide phones.
