@@ -682,7 +682,8 @@ func _hud_text() -> String:
 	if duel.phase == DuelState.Phase.FIRE:
 		var parts: Array[String] = []
 		for t in duel.targets_for(duel.active):
-			parts.append("%s %d%%" % [t.name, roundi(duel.hit_chance(duel.active, t) * 100.0)])
+			var tail := duel.tail_bonus(duel.active.hex, t.hex, t.facing)
+			parts.append("%s %d%%%s" % [t.name, roundi(duel.hit_chance(duel.active, t) * 100.0), " (tail +%d)" % tail if tail > 0 else ""])
 		if duel.active.jammed:
 			return status + who + "Guns knocked out: no fire this turn. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
 		if parts.is_empty():

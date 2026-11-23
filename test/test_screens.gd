@@ -297,6 +297,28 @@ func test_duel_hud_shows_hit_chances_when_a_target_is_in_range() -> void:
 	assert_str(sandbox._hud.text).contains("%")
 
 
+func test_duel_hud_names_the_tail_bonus_in_the_fire_step() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.asteroid_count = 0
+	await parent.replace_child(sandbox)
+	var me := sandbox.duel.active
+	var foe := sandbox.sandbox.ships[1]
+	for i in sandbox.plan_speed:
+		var end := sandbox.plan_end()
+		sandbox.add_step(Hex.neighbor(end["hex"], end["facing"]))
+	foe.hex = sandbox.plan_end()["hex"] + Vector2i(0, 3)
+	assert_bool(sandbox.confirm_move()).is_true()
+	# Dead astern of the foe: full bonus. Facing us: none.
+	foe.hex = me.hex + Hex.DIRECTIONS[me.facing] * 2
+	foe.facing = me.facing
+	sandbox._refresh()
+	assert_str(sandbox._hud.text).contains("(tail +2)")
+	foe.facing = (me.facing + 3) % 6
+	sandbox._refresh()
+	assert_str(sandbox._hud.text).not_contains("tail +")
+
+
 func test_duel_hud_explains_knocked_out_guns() -> void:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
