@@ -1,0 +1,13 @@
+{
+  "name": "Convoy Escort",
+  "player": {"ship": "Starling", "at": [2, 4], "facing": 0},
+  "freighter": {"name": "Freighter", "at": [1, 6], "facing": 0, "stats": {"max_speed": 2, "min_speed": 0, "start_speed": 2, "turn_budget": 1, "skill": 1, "hull": 22, "gun_range": 0, "gun_damage": 0}},
+  "exit_column": 16,
+  "moon": [8, 5],
+  "asteroids": 4,
+  "waves": [
+    {"turn": 4, "ship": "Corsair", "count": 1, "at": [[10, 0], [10, 10]]},
+    {"turn": 6, "ship": "Corsair", "count": 1, "at": [[13, 0], [13, 10]]},
+    {"turn": 7, "ship": "Corsair", "count": 1, "at": [[16, 2], [16, 8]]}
+  ]
+}

@@ -431,6 +431,46 @@ a hidden state but no choices (no reaction menu, no clues yet).
   fire first), repair with the crew engine, the same stations from the
   smuggler's side, campaign stakes.
 
+### 3.7 Convoy Escort Mission (the second mission)
+
+A slow freighter flies itself across the map and the player's Starling has to
+keep raiders off it, after the escort missions of Wing Commander and X-Wing
+(`docs/mission_ideas_2026_11_08.md` sections 2 and 8). **[Proposed]**: the
+author asked for an escort mission; the numbers below are first guesses to be
+tuned by playing.
+
+- **Setup:** the 17 x 11 map, a moon and a few drifting asteroids. The
+  Starling and the Freighter start on the west edge; the exit is the east
+  edge column, outlined in green. Data is `data/missions/escort.json`.
+- **The freighter:** on the player's side but flown by the game, not the
+  player (an *autopilot* ship). It acts after the Starling each turn, heads for
+  the exit, moves up to **2 hexes** a turn, turns at most once, avoids rocks,
+  holds if it is boxed in, and never fires. Hull **22**. Wrecks and other ships
+  block it like anyone else, so a wreck in its lane can cost it a turn.
+- **Raiders:** Corsairs drop in at the start of a round (so the player moves
+  first), in three waves (turns 4, 6 and 7, one Corsair each). Each wave's
+  edge (north or south) is dealt by the seed, with its own RNG, and written to
+  the log's start event.
+- **Targeting:** raiders go after the freighter first (`Ship.vip`): they close
+  on it and shoot it whenever they can, and they only fire at the Starling when
+  it is the one target in range. The Starling's job is to shoot them down, get
+  in their way, and draw their tails.
+- **End:** won when the freighter reaches the exit column; lost when it is
+  destroyed or the Starling is. No turn limit; the raiders are the pressure.
+- **Mission list:** the main menu has a *Missions* submenu (`MissionCatalog`),
+  so a new mission is a class, a data file and one catalog line.
+- **Log and replay:** the start event names the mission. The freighter's moves
+  are logged like any ship's, but a replay skips them and lets the game fly it
+  again, so the replay matches. `RULES_VERSION` stays 11.
+- **Bot test (2026-11-24):** the duel's computer pilot flying the Starling wins
+  about **63%** of 300 seeds with these numbers (hull 22, waves 4 / 6 / 7). Hull
+  20 gives about 33% and 24 about 63%; with raiders on turns 3 / 5 / 6 it fell
+  to about 3% at hull 14. The bot does not body-block, so a person should do
+  better. Not yet played by the author.
+- **Ideas, not built:** the freighter's route bending around the moon, a
+  second freighter, raiders that split between the freighter and the escort,
+  an unarmed raider that tries to board.
+
 ## 4. Crew System **[Decided: named crew with personalities and stats]**
 
 ### 4.1 Stats (proposed set of 4-5)

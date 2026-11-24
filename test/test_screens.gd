@@ -761,7 +761,7 @@ func test_a_two_on_two_battle_can_be_won() -> void:
 func _mission_sandbox() -> SandboxContext:
 	var sandbox := SandboxContext.new()
 	sandbox.log_directory = ""
-	sandbox.relay_mission = true
+	sandbox.mission_id = "relay_inspection"
 	sandbox.mission_asteroids = 0
 	sandbox.enemy_delay = 0.0
 	await parent.replace_child(sandbox)
@@ -818,12 +818,47 @@ func test_the_menu_offers_the_relay_inspection_mission() -> void:
 	await root.mount_main_menu()
 	for i in 4:
 		_press_action(&"ui_down")
-	_press_action(&"ui_accept")  # Relay Inspection Mission
+	_press_action(&"ui_accept")  # Missions
+	await get_tree().process_frame
+	_press_action(&"ui_accept")  # Relay Inspection
 	await get_tree().process_frame
 	var sandbox := root.get_child_context() as SandboxContext
 	assert_object(sandbox).is_not_null()
 	assert_object(sandbox.duel.mission).is_not_null()
 	assert_int(sandbox.sandbox.ships.size()).is_equal(1)
+
+
+func test_the_menu_offers_the_escort_mission_second_in_the_mission_list() -> void:
+	var root := QuietRoot.new()
+	add_child(root)
+	auto_free(root)
+	await root.start()
+	await root.mount_main_menu()
+	for i in 4:
+		_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Missions
+	await get_tree().process_frame
+	_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Convoy Escort
+	await get_tree().process_frame
+	var sandbox := root.get_child_context() as SandboxContext
+	assert_object(sandbox).is_not_null()
+	assert_bool(sandbox.duel.mission is EscortMission).is_true()
+	assert_int(sandbox.sandbox.ships.size()).is_equal(2)
+
+
+func test_the_escort_hud_shows_the_exit_distance_and_the_raider_timer() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.mission_id = "escort"
+	sandbox.mission_asteroids = 0
+	sandbox.enemy_delay = 0.0
+	await parent.replace_child(sandbox)
+	var text := sandbox._hud.text
+	assert_str(text).contains("Freighter")
+	assert_str(text).contains("from the exit")
+	assert_str(text).contains("Raiders due in 3 turns")
+	assert_int(sandbox.view.range_rings.size()).is_greater_equal(1)  # the exit column
 
 
 func test_the_mission_hud_shows_progress_and_the_patrol_timer() -> void:
@@ -835,7 +870,7 @@ func test_the_mission_hud_shows_progress_and_the_patrol_timer() -> void:
 
 func test_the_hud_says_when_you_are_in_scan_range_and_tracks_the_scan() -> void:
 	var sandbox := await _mission_sandbox()
-	var m := sandbox.duel.mission
+	var m := sandbox.duel.mission as RelayMission
 	var st: RelayMission.Station = m.stations[0]
 	sandbox.duel.active.hex = Hex.neighbor(Hex.neighbor(st.hex, 0), 0)
 	sandbox._refresh()
@@ -849,7 +884,7 @@ func test_the_hud_says_when_you_are_in_scan_range_and_tracks_the_scan() -> void:
 
 func test_finishing_the_mission_says_so() -> void:
 	var sandbox := await _mission_sandbox()
-	for st in sandbox.duel.mission.stations:
+	for st in (sandbox.duel.mission as RelayMission).stations:
 		st.inspected = true
 	sandbox.duel.hold_position()
 	sandbox.hold_fire()
@@ -865,7 +900,7 @@ func test_losing_the_ship_fails_the_mission() -> void:
 
 func test_hijacked_guns_draw_and_can_be_shot() -> void:
 	var sandbox := await _mission_sandbox()
-	var st: RelayMission.Station = sandbox.duel.mission.stations.filter(func(x: RelayMission.Station) -> bool: return x.state == "hijacked")[0]
+	var st: RelayMission.Station = (sandbox.duel.mission as RelayMission).stations.filter(func(x: RelayMission.Station) -> bool: return x.state == "hijacked")[0]
 	for h in Hex.ring(st.hex, 2):
 		if sandbox.sandbox.map.contains(h) and not sandbox.sandbox.is_occupied(h):
 			sandbox.duel.active.hex = h

@@ -24,6 +24,10 @@ class Ship:
 	# Short-lived effects of risky maneuvers.
 	var strain := 0  ## top speed lost on the next move
 	var jammed := false  ## cannot fire this turn
+	# Escort missions: a ship the computer flies for the player's side.
+	var autopilot := false  ## flown by DuelState at the end of its side's turn
+	var goal := Vector2i.ZERO  ## the hex an autopilot ship heads for
+	var vip := false  ## enemy ships go after this one first
 
 	func _init(p_name: String, p_team: int, p_hull: String, p_hex: Vector2i, p_facing: int) -> void:
 		name = p_name

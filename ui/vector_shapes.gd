@@ -25,6 +25,12 @@ const HULLS := {
 		],
 		[Vector2(0.45, 0), Vector2(0.05, 0)],
 	],
+	# A boxy freighter: a long hull with a blunt nose and two cargo bays.
+	"freighter": [
+		[Vector2(1, 0), Vector2(0.7, 0.45), Vector2(-0.8, 0.45), Vector2(-0.8, -0.45), Vector2(0.7, -0.45), Vector2(1, 0)],
+		[Vector2(0.2, 0.45), Vector2(0.2, -0.45)],
+		[Vector2(-0.3, 0.45), Vector2(-0.3, -0.45)],
+	],
 }
 
 ## Engine flame lines, drawn behind a ship that is thrusting (or just for show).
@@ -33,6 +39,10 @@ const FLAMES := {
 	"wedge": [
 		[Vector2(-0.55, 0.12), Vector2(-0.95, 0.05)],
 		[Vector2(-0.55, -0.12), Vector2(-0.95, -0.05)],
+	],
+	"freighter": [
+		[Vector2(-0.8, 0.25), Vector2(-1.15, 0.25)],
+		[Vector2(-0.8, -0.25), Vector2(-1.15, -0.25)],
 	],
 }
 

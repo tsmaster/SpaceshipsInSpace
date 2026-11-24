@@ -150,6 +150,8 @@ def print_timeline(events):
             print(f"{head}{e['station']} INSPECTED ({e['how']}): {e['state']}")
         elif t == "ambush":
             print(f"{head}AMBUSH at {e['station']}: {', '.join(e['ships'])} appear")
+        elif t == "raiders_arrive":
+            print(f"{head}RAIDERS near {hx(e['hex'])}: {', '.join(e['ships'])} appear")
         elif t == "patrol_arrives":
             print(f"{head}{e['ship']} arrives at {hx(e['hex'])}")
         elif t == "destroyed":

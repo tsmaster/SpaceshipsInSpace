@@ -31,9 +31,9 @@ var log_directory := "user://battle_logs"
 ## Next ship button; each ship moves and then fires before the next goes.
 var ships_per_side := 1
 
-## Fly the relay inspection mission (design.md 3.6) instead of a duel: one ship,
-## four relay stations to scan, and enemies that turn up along the way.
-var relay_mission := false
+## Fly a mission (see MissionCatalog) instead of a duel: "relay_inspection"
+## (design.md 3.6) or "escort" (3.7). Empty is a plain duel.
+var mission_id := ""
 
 ## Asteroids for the mission; -1 uses the mission's own number (tests set 0).
 var mission_asteroids := -1
@@ -97,7 +97,7 @@ func build() -> void:
 	screen.add_child(view)
 
 	var heading := Label.new()
-	var title := "Relay Inspection" if relay_mission else "Ship Duel"
+	var title := MissionCatalog.title(mission_id) if mission_id != "" else "Ship Duel"
 	heading.text = title if touch_controls else title + "    (Esc: back, R: restart, Home: fit map)"
 	heading.position = Vector2(16, 12)
 	heading.add_theme_color_override("font_color", TitleContext.GREEN)
@@ -208,8 +208,8 @@ func go() -> void:
 
 func _start_duel() -> void:
 	_close_battle_log("restarted")
-	if relay_mission:
-		duel = RelayMission.make(randi(), mission_asteroids)
+	if mission_id != "":
+		duel = MissionCatalog.make(mission_id, randi(), mission_asteroids)
 	else:
 		duel = DuelState.make_default(randi(), asteroid_count, ships_per_side)
 	_open_battle_log()
@@ -547,7 +547,7 @@ func _refresh() -> void:
 		for t in duel.targets_for(duel.active):
 			marks.append({"hex": t.hex, "color": TARGET})
 	view.marks = marks
-	view.range_rings = _range_rings()
+	view.range_rings = _range_rings() + _exit_rings()
 	view.relays = _relay_marks()
 	view.dimmed = sandbox.ships.filter(func(s: SandboxState.Ship) -> bool: return duel.has_acted(s))
 	view.preview_ship = duel.active if _can_plan() and plan_speed == 0 else null
@@ -623,17 +623,29 @@ func _range_rings() -> Array:
 
 func _relay_marks() -> Array:
 	var out := []
-	if duel.mission == null:
+	var relay := duel.mission as RelayMission
+	if relay == null:
 		return out
-	for st in duel.mission.stations:
-		out.append({"hex": st.hex, "inspected": st.inspected, "progress": st.progress, "of": duel.mission.scan_turns, "state": st.state, "awake": st.awake, "range": duel.mission.scan_range})
+	for st in relay.stations:
+		out.append({"hex": st.hex, "inspected": st.inspected, "progress": st.progress, "of": relay.scan_turns, "state": st.state, "awake": st.awake, "range": relay.scan_range})
 	return out
+
+
+## The escort's exit column, outlined like a range ring.
+func _exit_rings() -> Array:
+	var escort := duel.mission as EscortMission
+	if escort == null:
+		return []
+	return [{"hexes": escort.exit_hexes(duel), "color": TitleContext.GREEN}]
 
 
 ## The mission's status lines: stations done, enemies, the patrol warning, and
 ## the scan under way.
 func _mission_status() -> String:
-	var m := duel.mission
+	var escort := duel.mission as EscortMission
+	if escort != null:
+		return _escort_status(escort)
+	var m := duel.mission as RelayMission
 	var line := "%s   Relays inspected %d/%d" % [_fleet_text(0), m.inspected_count(), m.stations.size()]
 	var foes := _fleet_text(1)
 	if foes != "":
@@ -652,6 +664,22 @@ func _mission_status() -> String:
 	if not notes.is_empty():
 		line += "   ".join(notes) + "\n"
 	return line
+
+
+func _escort_status(m: EscortMission) -> String:
+	var line := "%s" % _fleet_text(0)
+	var foes := _fleet_text(1)
+	if foes != "":
+		line += "   Enemy: " + foes
+	line += "   turn %d\n" % duel.turn
+	var left := m.hexes_to_exit(duel)
+	var notes: Array[String] = ["%s is %d hexes from the exit (east edge)" % [m.freighter(duel).name, left]]
+	var due := m.next_wave_in(duel)
+	if due == 1:
+		notes.append("RAIDERS ARRIVE NEXT TURN")
+	elif due > 1:
+		notes.append("Raiders due in %d turns" % due)
+	return line + "   ".join(notes) + "\n"
 
 
 ## One side's ships with their hull, as "Starling hull 9/9, Starling II hull 9/9".

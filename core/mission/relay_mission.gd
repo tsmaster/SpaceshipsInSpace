@@ -1,5 +1,5 @@
 class_name RelayMission
-extends RefCounted
+extends Mission
 ## The relay inspection mission (design.md 3.6): one ship flies to a series of
 ## relay stations and scans each by ending its moves near it. Stations have an
 ## authored hidden state; a hijacked one grows guns, an ambush one releases
@@ -23,7 +23,6 @@ class Station:
 	var awake := false  ## a hijacked station's guns are up
 
 
-var title := ""
 var scan_range := 2
 var scan_turns := 2
 var stations: Array[Station] = []
@@ -79,7 +78,11 @@ static func make(p_seed := 1, asteroid_count := -1) -> DuelState:
 
 
 static func load_data() -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	return load_data_at(DATA_PATH)
+
+
+static func load_data_at(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
 
 

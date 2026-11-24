@@ -39,10 +39,10 @@ func mount_coming_soon(feature: String) -> bool:
 	)
 
 
-func mount_sandbox(ships_per_side := 1, relay_mission := false) -> bool:
+func mount_sandbox(ships_per_side := 1, mission_id := "") -> bool:
 	var sandbox := SandboxContext.new()
 	sandbox.ships_per_side = ships_per_side
-	sandbox.relay_mission = relay_mission
+	sandbox.mission_id = mission_id
 	sandbox.log_directory = battle_log_directory
 	sandbox.back_requested.connect(mount_main_menu)
 	return await replace_child(sandbox)
@@ -55,6 +55,9 @@ func mount_credits() -> bool:
 
 
 func _on_choice_made(choice: int) -> void:
+	if choice >= MainMenuContext.MISSION_BASE:
+		mount_sandbox(1, MissionCatalog.ids()[choice - MainMenuContext.MISSION_BASE])
+		return
 	match choice:
 		MainMenuContext.Choice.QUIT:
 			get_tree().quit()
@@ -66,8 +69,6 @@ func _on_choice_made(choice: int) -> void:
 			mount_sandbox()
 		MainMenuContext.Choice.TWO_ON_TWO_SANDBOX:
 			mount_sandbox(2)
-		MainMenuContext.Choice.RELAY_MISSION:
-			mount_sandbox(1, true)
 		MainMenuContext.Choice.CREW_ROSTER:
 			mount_coming_soon("Crew Roster")
 		MainMenuContext.Choice.SETTINGS:

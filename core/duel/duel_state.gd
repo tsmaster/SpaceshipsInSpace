@@ -62,7 +62,7 @@ var _queue: Array[SandboxState.Ship] = []
 ## Extra rules for a mission (stations, scans, arrivals; see RelayMission), or
 ## null for a plain duel. It is asked about the end of each side's turn, the
 ## start of each round, and whether the battle is over.
-var mission: RelayMission = null
+var mission: Mission = null
 
 ## Rocks that leave the map are gone; new ones enter from its edges to keep this
 ## many in play (counting those on their way). They come from their own RNG, so
@@ -95,7 +95,7 @@ static func make_default(p_seed := 1, asteroid_count := 6, per_side := 1) -> Due
 ## A new battle on a prepared world: scatters the asteroids, seeds the dice and
 ## logs the start. `p_mission` adds mission rules, and `extra` is merged into the
 ## start event (a mission names itself there so a replay can rebuild it).
-static func start(p_world: SandboxState, p_seed: int, asteroid_count: int, p_mission: RelayMission = null, extra := {}) -> DuelState:
+static func start(p_world: SandboxState, p_seed: int, asteroid_count: int, p_mission: Mission = null, extra := {}) -> DuelState:
 	var d := DuelState.new()
 	d.world = p_world
 	d.mission = p_mission
@@ -572,7 +572,7 @@ func _begin_side(new_side: int) -> void:
 	side = new_side
 	_queue.clear()
 	for s in world.ships:
-		if s.alive and s.team == side:
+		if s.alive and s.team == side and not s.autopilot:
 			_queue.append(s)
 	active = _queue[0] if not _queue.is_empty() else null
 	phase = Phase.MOVE
@@ -591,6 +591,9 @@ func _finish_active() -> void:
 			living.append(s)
 	_queue = living
 	if _queue.is_empty():
+		_fly_autopilots()
+		if phase == Phase.OVER:
+			return
 		if mission != null:
 			mission.after_side(self)
 			if phase == Phase.OVER:
@@ -614,6 +617,51 @@ func _finish_active() -> void:
 	else:
 		active = _queue[0]
 		phase = Phase.MOVE
+
+
+## Autopilot ships (an escort's freighter) fly after the rest of their side
+## has acted. They head for their goal, never fire, and are not in the queue,
+## so the player never chooses them and a replay skips their events.
+func _fly_autopilots() -> void:
+	var before := active
+	for ship in world.ships:
+		if phase == Phase.OVER:
+			break
+		if not (ship.alive and ship.autopilot and ship.team == side):
+			continue
+		active = ship
+		phase = Phase.MOVE
+		var plan := autopilot_plan(ship)
+		if plan["speed"] < 0 or not execute_move(plan["steps"], plan["speed"], plan["turn_to"]):
+			ship.throttle = 0
+			_log("%s is boxed in and holds." % ship.name)
+			_event("hold_position", {"ship": ship.name})
+		ship.jammed = false
+	active = before
+
+
+## The move for an autopilot ship: the legal move that ends nearest its goal,
+## going as fast as it can, and keeping out of the rocks' way.
+func autopilot_plan(ship: SandboxState.Ship) -> Dictionary:
+	var best := {"speed": -1, "steps": [], "turn_to": -1}
+	var rock_hexes := {}
+	for f in asteroid_forecast():
+		rock_hexes[f["to"]] = true
+	var best_score := -INF
+	for speed in throttle_options(ship):
+		if speed == 0:
+			continue
+		for path in _paths(ship, ship.hex, ship.facing, speed, []):
+			if count_turns(path) > ship.turn_budget:
+				continue
+			var last: Dictionary = path[path.size() - 1]
+			var score := -3.0 * Hex.distance(last["hex"], ship.goal) - 0.5 * count_turns(path)
+			if rock_hexes.has(last["hex"]):
+				score -= 4.0
+			if score > best_score:
+				best_score = score
+				best = {"speed": speed, "steps": path, "turn_to": -1}
+	return best
 
 
 func _log(text: String) -> void:
@@ -725,6 +773,10 @@ func focus_target(ship: SandboxState.Ship) -> SandboxState.Ship:
 			pool.append(other)
 	if pool.is_empty():
 		return null
+	# A ship worth more than the rest (an escort's charge) comes first.
+	var vips := pool.filter(func(e: SandboxState.Ship) -> bool: return e.vip)
+	if not vips.is_empty():
+		pool = vips
 	var friends: Array[SandboxState.Ship] = []
 	for other in world.ships:
 		if other.alive and other.team == ship.team:

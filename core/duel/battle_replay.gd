@@ -17,7 +17,9 @@ static func run(events: Array[Dictionary]) -> DuelState:
 				if int(e["rules_version"]) != DuelState.RULES_VERSION:
 					return null
 				if e.has("mission"):
-					d = RelayMission.make(int(e["seed"]), int(e.get("asteroid_count", -1)))
+					d = MissionCatalog.make(str(e["mission"]), int(e["seed"]), int(e.get("asteroid_count", -1)))
+					if d == null:
+						return null
 					continue
 				var per_side := 0
 				for s in e["ships"]:
@@ -25,6 +27,8 @@ static func run(events: Array[Dictionary]) -> DuelState:
 						per_side += 1
 				d = DuelState.make_default(int(e["seed"]), int(e.get("asteroid_count", 6)), maxi(1, per_side))
 			"move":
+				if d != null and _autopilot(d, e):
+					continue  # flown by the game itself
 				if d == null or not d.execute_move(_steps(e), int(e["speed"]), int(e.get("turn_to", -1))):
 					return null
 			"fire":
@@ -38,10 +42,18 @@ static func run(events: Array[Dictionary]) -> DuelState:
 				if d == null or not d.activate(_ship(d, e["ship"])):
 					return null
 			"hold_position":
+				if d != null and _autopilot(d, e):
+					continue
 				if d == null or d.phase != DuelState.Phase.MOVE:
 					return null
 				d.hold_position()
 	return d
+
+
+## True if the event is about a ship the game flies by itself.
+static func _autopilot(d: DuelState, e: Dictionary) -> bool:
+	var s := _ship(d, str(e.get("ship", "")))
+	return s != null and s.autopilot
 
 
 static func _ship(d: DuelState, ship_name: String) -> SandboxState.Ship:

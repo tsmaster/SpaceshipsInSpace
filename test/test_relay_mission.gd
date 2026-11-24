@@ -9,7 +9,7 @@ var m: RelayMission
 func before_test() -> void:
 	d = RelayMission.make(5, 0)
 	me = d.world.ships[0]
-	m = d.mission
+	m = d.mission as RelayMission
 
 
 ## Put the player this many hexes from a station (on a free hex), then pass the
@@ -213,7 +213,7 @@ func test_a_mission_replays_exactly() -> void:
 func test_each_game_deals_one_of_each_state() -> void:
 	for seed_value in [1, 2, 3, 4, 5, 6]:
 		var g := RelayMission.make(seed_value, 0)
-		var states := g.mission.stations.map(func(st: RelayMission.Station) -> String: return st.state)
+		var states := (g.mission as RelayMission).stations.map(func(st: RelayMission.Station) -> String: return st.state)
 		states.sort()
 		assert_array(states).is_equal(["ambush", "clean", "damaged", "hijacked"])
 
@@ -222,10 +222,10 @@ func test_the_deal_follows_the_seed_and_varies_with_it() -> void:
 	var seen := {}
 	for seed_value in range(1, 21):
 		var g := RelayMission.make(seed_value, 0)
-		var key := ",".join(g.mission.stations.map(func(st: RelayMission.Station) -> String: return st.state))
+		var key := ",".join((g.mission as RelayMission).stations.map(func(st: RelayMission.Station) -> String: return st.state))
 		seen[key] = true
 		var again := RelayMission.make(seed_value, 0)
-		assert_array(again.mission.stations.map(func(st: RelayMission.Station) -> String: return st.state)).is_equal(g.mission.stations.map(func(st: RelayMission.Station) -> String: return st.state))
+		assert_array((again.mission as RelayMission).stations.map(func(st: RelayMission.Station) -> String: return st.state)).is_equal((g.mission as RelayMission).stations.map(func(st: RelayMission.Station) -> String: return st.state))
 	assert_int(seen.size()).is_greater(4)
 
 

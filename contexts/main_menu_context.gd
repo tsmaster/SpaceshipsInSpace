@@ -5,12 +5,15 @@ extends ScreenContext
 
 signal choice_made(choice: int)
 
+## Mission entries get ids from here: MISSION_BASE + the mission's place in
+## MissionCatalog.ENTRIES.
+const MISSION_BASE := 100
+
 enum Choice {
 	NEW_CAMPAIGN,
 	LOAD_SAVEGAME,
 	SHIP_COMBAT_SANDBOX,
 	TWO_ON_TWO_SANDBOX,
-	RELAY_MISSION,
 	CREW_ROSTER,
 	SETTINGS,
 	CREDITS,
@@ -49,7 +52,9 @@ func build() -> void:
 	_items.add_item("Load Savegame", Choice.LOAD_SAVEGAME)
 	_items.add_item("Ship Combat Sandbox", Choice.SHIP_COMBAT_SANDBOX)
 	_items.add_item("Two-on-Two Sandbox", Choice.TWO_ON_TWO_SANDBOX)
-	_items.add_item("Relay Inspection Mission", Choice.RELAY_MISSION)
+	var missions := _items.add_submenu("Missions")
+	for i in MissionCatalog.ENTRIES.size():
+		missions.add_item(MissionCatalog.ENTRIES[i]["name"], MISSION_BASE + i)
 	_items.add_item("Crew Roster", Choice.CREW_ROSTER)
 	_items.add_item("Settings", Choice.SETTINGS)
 	_items.add_item("Credits", Choice.CREDITS)
