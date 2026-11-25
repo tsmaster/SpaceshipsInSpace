@@ -1,0 +1,16 @@
+{
+  "name": "Salvage Run",
+  "player": {"ship": "Starling", "at": [1, 5], "facing": 0},
+  "moon": [8, 5],
+  "asteroids": 4,
+  "pickup_speed": 1,
+  "quota": 3,
+  "exit_column": 0,
+  "wrecks": [[5, 2], [5, 8], [10, 4], [11, 1], [11, 9]],
+  "cargo": [0, 1, 1, 2, 3],
+  "waves": [
+    {"turn": 6, "ship": "Corsair", "count": 1, "at": [[16, 2], [16, 8]]},
+    {"turn": 10, "ship": "Corsair", "count": 1, "at": [[16, 2], [16, 8]]},
+    {"turn": 14, "ship": "Corsair", "count": 1, "at": [[16, 2], [16, 8]]}
+  ]
+}

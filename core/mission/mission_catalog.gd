@@ -6,6 +6,7 @@ extends RefCounted
 const ENTRIES := [
 	{"id": "relay_inspection", "name": "Relay Inspection"},
 	{"id": "escort", "name": "Convoy Escort"},
+	{"id": "salvage", "name": "Salvage Run"},
 ]
 
 
@@ -31,4 +32,6 @@ static func make(id: String, p_seed := 1, asteroid_count := -1) -> DuelState:
 			return RelayMission.make(p_seed, asteroid_count)
 		"escort":
 			return EscortMission.make(p_seed, asteroid_count)
+		"salvage":
+			return SalvageMission.make(p_seed, asteroid_count)
 	return null

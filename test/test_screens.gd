@@ -861,6 +861,25 @@ func test_the_escort_hud_shows_the_exit_distance_and_the_raider_timer() -> void:
 	assert_int(sandbox.view.range_rings.size()).is_greater_equal(1)  # the exit column
 
 
+func test_the_salvage_screen_shows_cargo_and_marks_the_wrecks() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.mission_id = "salvage"
+	sandbox.mission_asteroids = 0
+	sandbox.enemy_delay = 0.0
+	await parent.replace_child(sandbox)
+	assert_str(sandbox._hud.text).contains("Cargo 0/3")
+	assert_str(sandbox._hud.text).contains("Raiders due in 5 turns")
+	assert_int(sandbox.view.salvage.size()).is_equal(5)
+	assert_bool(sandbox.view.salvage.any(func(info: Dictionary) -> bool: return info["cargo"] != 0)).is_false()  # hidden
+	var run := sandbox.duel.mission as SalvageMission
+	run.haul = run.quota
+	run.wrecks[0].salvaged = true
+	sandbox._refresh()
+	assert_str(sandbox._hud.text).contains("west edge")
+	assert_bool(sandbox.view.salvage[0]["salvaged"]).is_true()
+
+
 func test_the_mission_hud_shows_progress_and_the_patrol_timer() -> void:
 	var sandbox := await _mission_sandbox()
 	assert_str(sandbox._hud.text).contains("Relays inspected 0/4")

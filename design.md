@@ -471,6 +471,38 @@ tuned by playing.
   second freighter, raiders that split between the freighter and the escort,
   an unarmed raider that tries to board.
 
+### 3.8 Salvage Run Mission (the third mission)
+
+The player's Starling strips cargo from old wrecks and gets away while raiders
+close in. **[Proposed]**: the author asked for a salvage run; the rules and
+numbers below are first guesses to be tuned by playing.
+
+- **Setup:** the 17 x 11 map, the Starling on the west side, a moon, a few
+  drifting asteroids and **five wrecks**. A wreck blocks movement but not the
+  line of fire, like any destroyed ship. Data is `data/missions/salvage.json`.
+- **Salvage:** end a turn **next to** a wreck at **speed 1 or less** to take its
+  cargo. It is immediate, once per wreck, and works on every wreck alongside.
+  Speed changes by one a turn, so slowing down and getting away both take
+  planning.
+- **Hidden cargo:** the five wrecks hold 0, 1, 1, 2 and 3 units, dealt by the
+  seed (its own RNG) and written to the log's start event. Which is which shows
+  only when salvaged.
+- **Getting away:** with **3 cargo** aboard, end a turn in the west edge column
+  to win. The edge is outlined once you have enough. You may keep salvaging
+  first; extra cargo is only a score for now.
+- **Raiders:** one Corsair arrives from the east at the start of turns 6, 10 and
+  14 (the north or south spot dealt by the seed), and hunts the Starling.
+- **End:** won by getting away with the quota, lost when the Starling is
+  destroyed. No turn limit.
+- **Shared code:** waves of raiders now live in the `Mission` base class, used
+  by this mission and the escort.
+- **Bot test (2026-11-25):** a simple scripted pilot (heads for the nearest
+  wreck, slows to take it, then runs for the edge) wins about **53%** of 300
+  seeds. Quota 4, wrecks farther east, or raiders on turns 5 / 8 / 11 all gave
+  under 30%. Not yet played by the author.
+- **Ideas, not built:** cargo slows the ship; scan to learn a wreck's cargo
+  before committing; a trapped wreck; pay by the haul in a campaign.
+
 ## 4. Crew System **[Decided: named crew with personalities and stats]**
 
 ### 4.1 Stats (proposed set of 4-5)

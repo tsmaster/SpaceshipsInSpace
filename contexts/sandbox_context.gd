@@ -32,7 +32,7 @@ var log_directory := "user://battle_logs"
 var ships_per_side := 1
 
 ## Fly a mission (see MissionCatalog) instead of a duel: "relay_inspection"
-## (design.md 3.6) or "escort" (3.7). Empty is a plain duel.
+## (design.md 3.6), "escort" (3.7) or "salvage" (3.8). Empty is a plain duel.
 var mission_id := ""
 
 ## Asteroids for the mission; -1 uses the mission's own number (tests set 0).
@@ -549,6 +549,7 @@ func _refresh() -> void:
 	view.marks = marks
 	view.range_rings = _range_rings() + _exit_rings()
 	view.relays = _relay_marks()
+	view.salvage = _salvage_marks()
 	view.dimmed = sandbox.ships.filter(func(s: SandboxState.Ship) -> bool: return duel.has_acted(s))
 	view.preview_ship = duel.active if _can_plan() and plan_speed == 0 else null
 	view.preview_facing = plan_facing
@@ -631,12 +632,24 @@ func _relay_marks() -> Array:
 	return out
 
 
-## The escort's exit column, outlined like a range ring.
+## A mission's exit column, outlined like a range ring: always for the
+## escort, and for a salvage run once the quota is aboard.
 func _exit_rings() -> Array:
+	var hexes: Array[Vector2i] = []
 	var escort := duel.mission as EscortMission
-	if escort == null:
+	if escort != null:
+		hexes = escort.exit_hexes(duel)
+	var run := duel.mission as SalvageMission
+	if run != null and run.loaded():
+		hexes = run.exit_hexes(duel)
+	return [] if hexes.is_empty() else [{"hexes": hexes, "color": TitleContext.GREEN}]
+
+
+func _salvage_marks() -> Array:
+	var run := duel.mission as SalvageMission
+	if run == null:
 		return []
-	return [{"hexes": escort.exit_hexes(duel), "color": TitleContext.GREEN}]
+	return run.wrecks.map(func(w: SalvageMission.Wreck) -> Dictionary: return {"hex": w.hex, "salvaged": w.salvaged, "cargo": w.cargo if w.salvaged else 0})
 
 
 ## The mission's status lines: stations done, enemies, the patrol warning, and
@@ -645,6 +658,9 @@ func _mission_status() -> String:
 	var escort := duel.mission as EscortMission
 	if escort != null:
 		return _escort_status(escort)
+	var run := duel.mission as SalvageMission
+	if run != null:
+		return _salvage_status(run)
 	var m := duel.mission as RelayMission
 	var line := "%s   Relays inspected %d/%d" % [_fleet_text(0), m.inspected_count(), m.stations.size()]
 	var foes := _fleet_text(1)
@@ -674,12 +690,32 @@ func _escort_status(m: EscortMission) -> String:
 	line += "   turn %d\n" % duel.turn
 	var left := m.hexes_to_exit(duel)
 	var notes: Array[String] = ["%s is %d hexes from the exit (east edge)" % [m.freighter(duel).name, left]]
+	notes.append_array(_wave_notes(m))
+	return line + "   ".join(notes) + "\n"
+
+
+func _salvage_status(m: SalvageMission) -> String:
+	var line := "%s   Cargo %d/%d   Wrecks left %d" % [_fleet_text(0), m.haul, m.quota, m.wrecks_left()]
+	var foes := _fleet_text(1)
+	if foes != "":
+		line += "   Enemy: " + foes
+	line += "   turn %d\n" % duel.turn
+	var notes: Array[String] = []
+	if m.loaded():
+		notes.append("HOLD FULL ENOUGH: end a turn on the west edge")
+	else:
+		notes.append("Salvage: end a turn next to a wreck at speed %d or less" % m.pickup_speed)
+	notes.append_array(_wave_notes(m))
+	return line + "   ".join(notes) + "\n"
+
+
+func _wave_notes(m: Mission) -> Array[String]:
 	var due := m.next_wave_in(duel)
 	if due == 1:
-		notes.append("RAIDERS ARRIVE NEXT TURN")
-	elif due > 1:
-		notes.append("Raiders due in %d turns" % due)
-	return line + "   ".join(notes) + "\n"
+		return ["RAIDERS ARRIVE NEXT TURN"]
+	if due > 1:
+		return ["Raiders due in %d turns" % due]
+	return []
 
 
 ## One side's ships with their hull, as "Starling hull 9/9, Starling II hull 9/9".

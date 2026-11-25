@@ -56,6 +56,8 @@ def summarize(events):
     for e in events:
         if e["type"] == "battle_start":
             for sh in e["ships"]:
+                if not sh.get("alive", True):
+                    continue  # a hulk to salvage: not a combatant
                 teams[sh["name"]] = sh["team"]
                 ships[sh["name"]] = {"shots": 0, "hits": 0, "dmg": 0, "exp": 0.0, "taken": 0}
     for e in events:
@@ -150,6 +152,8 @@ def print_timeline(events):
             print(f"{head}{e['station']} INSPECTED ({e['how']}): {e['state']}")
         elif t == "ambush":
             print(f"{head}AMBUSH at {e['station']}: {', '.join(e['ships'])} appear")
+        elif t == "salvage":
+            print(f"{head}SALVAGED {e['wreck']}: {e['cargo']} cargo ({e['haul']}/{e['quota']})")
         elif t == "raiders_arrive":
             print(f"{head}RAIDERS near {hx(e['hex'])}: {', '.join(e['ships'])} appear")
         elif t == "patrol_arrives":

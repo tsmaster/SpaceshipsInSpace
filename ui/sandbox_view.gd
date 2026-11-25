@@ -11,7 +11,9 @@ const ASTEROID_TAN := Color(0.85, 0.65, 0.35)
 const RELAY_BLUE := Color(0.45, 0.85, 1.0)
 ## What an inspected relay station shows: its hidden state, now revealed.
 const STATE_COLORS := {"clean": Color(0.3, 1.0, 0.35), "damaged": Color(1.0, 0.75, 0.2), "hijacked": Color(1.0, 0.3, 0.25), "ambush": Color(1.0, 0.3, 0.25)}
-const TEAM_COLORS := [Color(0.3, 1.0, 0.35), Color(1.0, 0.4, 0.25)]
+# Player, enemy, and neutral hulks waiting to be salvaged.
+const TEAM_COLORS := [Color(0.3, 1.0, 0.35), Color(1.0, 0.4, 0.25), Color(1.0, 0.8, 0.25)]
+const SALVAGED_GRAY := Color(0.5, 0.5, 0.55)
 ## Space kept free inside the view, so the edge lines are not cut off.
 const PADDING := 8.0
 
@@ -48,6 +50,14 @@ var ghosts: Array = []:
 var relays: Array = []:
 	set(value):
 		relays = value
+		queue_redraw()
+
+## Wrecks to salvage in a mission: {hex, salvaged, cargo}. One not yet
+## salvaged has its neighbors (where you may take the cargo) outlined; a
+## salvaged one turns gray and shows a pip for each unit it held.
+var salvage: Array = []:
+	set(value):
+		salvage = value
 		queue_redraw()
 
 ## Gun ranges to show: {hexes, color}. The hexes are the edge of what a gun can
@@ -167,6 +177,11 @@ func _draw() -> void:
 		if not info["inspected"]:
 			for h in Hex.ring(info["hex"], info["range"]):
 				draw_polyline(_closed(_layout.corners(h)), Color(RELAY_BLUE, 0.35), 2.0, true)
+	for info in salvage:
+		if not info["salvaged"]:
+			for h in Hex.ring(info["hex"], 1):
+				if state.map.contains(h):
+					draw_polyline(_closed(_layout.corners(h)), Color(TEAM_COLORS[2], 0.3), 2.0, true)
 	for ring in range_rings:
 		for h: Vector2i in ring["hexes"]:
 			var pts := _closed(_layout.corners(h))
@@ -205,6 +220,9 @@ func _draw() -> void:
 ## stays on the map. The scatter comes from the hex, so it is steady every frame.
 func _draw_wreck(ship: SandboxState.Ship) -> void:
 	var color: Color = TEAM_COLORS[ship.team % TEAM_COLORS.size()].darkened(0.25)
+	var emptied := _salvaged_at(ship.hex)
+	if not emptied.is_empty():
+		color = SALVAGED_GRAY
 	var center := _center(ship, ship.hex)
 	var scale := _layout.size * 0.62
 	var rng := RandomNumberGenerator.new()
@@ -222,6 +240,17 @@ func _draw_wreck(ship: SandboxState.Ship) -> void:
 	for i in 4:
 		var spot := center + Vector2.from_angle(rng.randf() * TAU) * _layout.size * rng.randf_range(0.25, 0.7)
 		_glow_circle(spot, _layout.size * 0.04, color)
+	for i in int(emptied.get("cargo", 0)):
+		var x := (i - (int(emptied["cargo"]) - 1) * 0.5) * _layout.size * 0.28
+		_glow_circle(center + Vector2(x, _layout.size * 0.8), _layout.size * 0.08, TEAM_COLORS[2])
+
+
+## The salvage entry for a wreck in this hex that has been emptied, or {}.
+func _salvaged_at(h: Vector2i) -> Dictionary:
+	for info in salvage:
+		if info["hex"] == h and info["salvaged"]:
+			return info
+	return {}
 
 
 func _draw_ship(ship: SandboxState.Ship) -> void:

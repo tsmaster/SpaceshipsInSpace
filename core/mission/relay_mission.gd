@@ -81,10 +81,6 @@ static func load_data() -> Dictionary:
 	return load_data_at(DATA_PATH)
 
 
-static func load_data_at(path: String) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return parsed if parsed is Dictionary else {}
-
 
 static func _at(pair: Array) -> Vector2i:
 	return HexMap.offset_to_axial(int(pair[0]), int(pair[1]))
