@@ -12,14 +12,14 @@ var _opened_msec := 0
 
 ## Opens a new log file in `directory` (created if needed), named by date, time
 ## and seed. Returns null if the directory is empty or the file cannot be made.
-static func open_new(directory: String, seed_value: int) -> BattleLogFile:
+static func open_new(directory: String, seed_value: int, prefix := "duel") -> BattleLogFile:
 	if directory == "":
 		return null
 	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory)) != OK:
 		return null
 	var stamp := Time.get_datetime_string_from_system().replace("-", "").replace(":", "").replace("T", "_")
 	var log_file := BattleLogFile.new()
-	log_file.path = "%s/duel_%s_seed%d.jsonl" % [directory.trim_suffix("/"), stamp, seed_value]
+	log_file.path = "%s/%s_%s_seed%d.jsonl" % [directory.trim_suffix("/"), prefix, stamp, seed_value]
 	log_file._file = FileAccess.open(log_file.path, FileAccess.WRITE)
 	if log_file._file == null:
 		return null

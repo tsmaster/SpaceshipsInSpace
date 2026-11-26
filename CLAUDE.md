@@ -72,13 +72,15 @@ in this style. `SandboxView._glow()` and `VectorShapes` are the starting points.
 ```
 core/       pure logic (grid/: ship interiors;
             sandbox/: SandboxState; duel/: DuelState rules, battle logs;
-            mission/: Mission base, MissionCatalog, RelayMission, EscortMission, SalvageMission; rng.gd)
+            mission/: Mission base, MissionCatalog, RelayMission, EscortMission, SalvageMission;
+            crew/: Skirmish, the crew-on-grid fight, and BoardingAction; rng.gd)
 contexts/   Context subclasses: GameRoot, and one per screen/game layer
 assets/     fonts etc.; each folder has a README with credits and licenses
 data/       JSON game data (ships/, missions/ ...)
 scenes/     main.tscn (just a Node running GameRoot)
 test/       gdUnit4 suites
-ui/         drawing: SandboxView (vector-style map), VectorShapes (ship line art)
+ui/         drawing: SandboxView (vector-style map), InteriorView (deck plan),
+            VectorShapes (ship line art)
 addons/     bdg_context, bdg_retro_menu, bdg_hex (Hex, HexMap, HexLayout), gdUnit4 (copied from ../MeatEngine)
 ```
 
@@ -109,6 +111,9 @@ MeatEngine's `CLAUDE.md` and each addon's README for their APIs.
   map to the window and converts hexes to pixels and back (use it for clicks).
   `HexMap` is a rectangular odd-r patch; offset (col, row) converts to axial.
 - Don't name a Context subclass member `state`: `Context` already has one.
+- The boarding mission (`BoardingContext`) shows a `Skirmish` through an
+  `InteriorView`. Bump `Skirmish.RULES_VERSION` when a rules change would make
+  old boarding logs replay differently.
 - `RetroMenu`: pixel-style panel menus driven by a `RetroMenuItem` tree.
 
 ## Commands

@@ -58,6 +58,10 @@ static func _door_key(a: Vector2i, b: Vector2i) -> String:
 		b = t
 	return "%d,%d|%d,%d" % [a.x, a.y, b.x, b.y]
 
+## True if there is a door between these two adjacent cells.
+func has_door(a: Vector2i, b: Vector2i) -> bool:
+	return _doors.has(_door_key(a, b))
+
 func is_walkable(c: Vector2i) -> bool:
 	return _room_at.has(c)
 

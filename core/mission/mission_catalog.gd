@@ -7,6 +7,7 @@ const ENTRIES := [
 	{"id": "relay_inspection", "name": "Relay Inspection"},
 	{"id": "escort", "name": "Convoy Escort"},
 	{"id": "salvage", "name": "Salvage Run"},
+	{"id": "boarding", "name": "Boarding Action"},
 ]
 
 
@@ -24,7 +25,8 @@ static func title(id: String) -> String:
 	return ""
 
 
-## A new battle for the mission, or null for an unknown id. `asteroid_count` of
+## A new hex battle for the mission, or null for an unknown id or a mission
+## that is not flown (boarding has its own screen and BoardingAction.make). `asteroid_count` of
 ## -1 uses the mission's own number.
 static func make(id: String, p_seed := 1, asteroid_count := -1) -> DuelState:
 	match id:

@@ -105,10 +105,44 @@ def summarize(events):
             print(f"  Result: side {e['winner']} won on turn {e['turn']}")
 
 
+def show_boarding(events):
+    """A plain timeline of a boarding fight, and each side's shooting."""
+    stats = {}
+    for e in events:
+        t, who = e["type"], e.get("unit", "")
+        head = f"T{e['turn']} s{e['side']} "
+        if t == "move":
+            print(f"{head}{who} moves {tuple(e['from'])} -> {tuple(e['to'])}")
+        elif t == "door":
+            print(f"{head}{who} {'opens' if e['open'] else 'closes'} door {tuple(e['a'])}-{tuple(e['b'])}")
+        elif t in ("shot", "melee"):
+            result = f"HIT {e['damage']} (hp {e['target_hp_after']})" if e["hit"] else "miss"
+            print(f"{head}{who} {t} {e['target']} d10={e['roll']} need {e['need']}: {result}")
+            st = stats.setdefault((e["side"], t), [0, 0, 0.0])
+            st[0] += 1
+            st[1] += e["hit"]
+            st[2] += hit_chance(e["need"])
+        elif t in ("alert", "down"):
+            print(f"{head}{t} {who}")
+    for (side, kind), (n, hits, expected) in sorted(stats.items()):
+        print(f"  s{side} {kind}: {n} tries, {hits} hits (expected {expected:.1f})")
+    end = [e for e in events if e["type"] in ("skirmish_end", "skirmish_abandoned")]
+    if end:
+        e = end[-1]
+        if e["type"] == "skirmish_abandoned":
+            print(f"  Result: abandoned ({e['reason']})")
+        else:
+            print(f"  Result: mission {'COMPLETE' if e['winner'] == 0 else 'FAILED'} on turn {e['turn']}")
+
+
 def show(path, timeline=True):
     print(f"== {os.path.basename(path)}")
     with open(path) as f:
         events = [json.loads(line) for line in f if line.strip()]
+    if events and events[0]["type"] == "skirmish_start":
+        show_boarding(events)
+        print()
+        return
     if timeline:
         print_timeline(events)
     summarize(events)
@@ -172,7 +206,7 @@ def main():
     args = sys.argv[1:]
     quiet = any(a in ("-s", "--summary") for a in args)
     paths = [a for a in args if not a.startswith("-")]
-    paths = paths or sorted(glob.glob(os.path.join(LOG_DIR, "*.jsonl")))[-1:]
+    paths = paths or sorted(glob.glob(os.path.join(LOG_DIR, "*.jsonl")), key=os.path.getmtime)[-1:]
     if not paths:
         sys.exit("No battle logs found.")
     for p in paths:

@@ -880,6 +880,102 @@ func test_the_salvage_screen_shows_cargo_and_marks_the_wrecks() -> void:
 	assert_bool(sandbox.view.salvage[0]["salvaged"]).is_true()
 
 
+# -- Boarding -----------------------------------------------------------------
+
+
+func _boarding_screen() -> BoardingContext:
+	var boarding := BoardingContext.new()
+	boarding.log_directory = ""
+	boarding.enemy_delay = 0.0
+	boarding.touch_controls = false
+	await parent.replace_child(boarding)
+	await get_tree().process_frame
+	return boarding
+
+
+## The pixel (in the deck plan) in the middle of the airlock's door.
+func _airlock_door(boarding: BoardingContext) -> Vector2:
+	return (boarding.view.center(Vector2i(1, 2)) + boarding.view.center(Vector2i(2, 2))) / 2.0
+
+
+func test_the_menu_offers_the_boarding_mission_fourth_in_the_mission_list() -> void:
+	var root := QuietRoot.new()
+	add_child(root)
+	auto_free(root)
+	await root.start()
+	await root.mount_main_menu()
+	for i in 4:
+		_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Missions
+	await get_tree().process_frame
+	for i in 3:
+		_press_action(&"ui_down")
+	_press_action(&"ui_accept")  # Boarding Action
+	await get_tree().process_frame
+	assert_bool(root.get_child_context() is BoardingContext).is_true()
+
+
+func test_the_boarding_screen_selects_crew_and_shows_where_they_can_go() -> void:
+	var boarding := await _boarding_screen()
+	assert_str(boarding.selected.name).is_equal("Vega")
+	assert_str(boarding._hud.text).contains("action points 4")
+	assert_bool(boarding.view.reach.is_empty()).is_false()
+	boarding.click_cell(boarding.fight.living(0)[1].cell)
+	assert_str(boarding.selected.name).is_equal("Okafor")
+	boarding.cycle_crew()
+	assert_str(boarding.selected.name).is_equal("Brandt")
+
+
+func test_clicking_a_cell_moves_and_clicking_a_door_opens_it() -> void:
+	var boarding := await _boarding_screen()
+	boarding.click_at(boarding.view.center(Vector2i(1, 2)))
+	assert_bool(boarding.selected.cell == Vector2i(1, 2)).is_true()
+	assert_int(boarding.view.usable_doors.size()).is_equal(1)
+	boarding.click_at(_airlock_door(boarding))
+	assert_bool(boarding.fight.is_open(Vector2i(1, 2), Vector2i(2, 2))).is_true()
+	assert_int(boarding.selected.ap).is_equal(2)
+
+
+func test_an_enemy_in_sight_is_ringed_with_its_chance_and_can_be_shot() -> void:
+	var boarding := await _boarding_screen()
+	boarding.click_at(boarding.view.center(Vector2i(1, 2)))
+	boarding.click_at(_airlock_door(boarding))
+	assert_bool(boarding.view.targets.is_empty()).is_false()
+	assert_str(boarding._hud.text).contains("shoot Raider 1")
+	var foe: Skirmish.Unit = boarding.view.targets[0]["unit"]
+	boarding.click_cell(foe.cell)
+	assert_bool(boarding.fight.events.any(func(e: Dictionary) -> bool: return e["type"] == "shot")).is_true()
+	# Spent: the screen moves on to the next boarder.
+	assert_str(boarding.selected.name).is_equal("Okafor")
+
+
+func test_ending_the_turn_lets_the_enemy_act_and_comes_back() -> void:
+	var boarding := await _boarding_screen()
+	await boarding.end_turn()
+	assert_int(boarding.fight.turn).is_equal(2)
+	assert_int(boarding.fight.side).is_equal(0)
+	assert_int(boarding.selected.ap).is_equal(Skirmish.AP_PER_TURN)
+
+
+func test_a_finished_fight_says_so_and_go_starts_another() -> void:
+	var boarding := await _boarding_screen()
+	var old := boarding.fight
+	old.finish(0, "Done.")
+	boarding._refresh()
+	assert_str(boarding._hud.text).contains("MISSION COMPLETE")
+	boarding.go()
+	assert_bool(boarding.fight != old).is_true()
+
+
+func test_the_boarding_screen_has_touch_buttons() -> void:
+	var boarding := BoardingContext.new()
+	boarding.log_directory = ""
+	boarding.touch_controls = true
+	await parent.replace_child(boarding)
+	assert_int(boarding._buttons.get_child_count()).is_equal(3)
+	assert_str(boarding._hud.text).not_contains("press Enter")
+
+
 func test_the_mission_hud_shows_progress_and_the_patrol_timer() -> void:
 	var sandbox := await _mission_sandbox()
 	assert_str(sandbox._hud.text).contains("Relays inspected 0/4")

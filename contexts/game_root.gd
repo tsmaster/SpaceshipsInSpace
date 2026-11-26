@@ -48,6 +48,13 @@ func mount_sandbox(ships_per_side := 1, mission_id := "") -> bool:
 	return await replace_child(sandbox)
 
 
+func mount_boarding() -> bool:
+	var boarding := BoardingContext.new()
+	boarding.log_directory = battle_log_directory
+	boarding.back_requested.connect(mount_main_menu)
+	return await replace_child(boarding)
+
+
 func mount_credits() -> bool:
 	var credits := CreditsContext.new()
 	credits.back_requested.connect(mount_main_menu)
@@ -56,7 +63,11 @@ func mount_credits() -> bool:
 
 func _on_choice_made(choice: int) -> void:
 	if choice >= MainMenuContext.MISSION_BASE:
-		mount_sandbox(1, MissionCatalog.ids()[choice - MainMenuContext.MISSION_BASE])
+		var id := MissionCatalog.ids()[choice - MainMenuContext.MISSION_BASE]
+		if id == BoardingAction.MISSION_ID:
+			mount_boarding()
+		else:
+			mount_sandbox(1, id)
 		return
 	match choice:
 		MainMenuContext.Choice.QUIT:

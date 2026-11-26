@@ -503,6 +503,77 @@ numbers below are first guesses to be tuned by playing.
 - **Ideas, not built:** cargo slows the ship; scan to learn a wreck's cargo
   before committing; a trapped wreck; pay by the haul in a campaign.
 
+### 3.9 Boarding Mission (the first crew-on-grid mission)
+
+The player's boarding party fights through an enemy ship's rooms to take the
+bridge. This is the first use of the crew-on-grid engine (3.2, 3.3).
+**[Decided]** from the author's answers (2026-11-26): the first version is the
+**interior fight only** (the party starts at the airlock; no approach or
+docking yet), the **player attacks**, turns use **action points** with a whole
+side acting at once, and combat is **shooting and hand to hand**. The numbers
+and details below are **[Proposed]** first guesses.
+
+- **Ship:** a raider with seven rooms (airlock, hold, corridor, quarters,
+  engines, weapons, bridge) on square tiles, with two ways to the bridge. Data
+  is `data/ships/raider_interior.json` and `data/missions/boarding.json`.
+- **Crew:** three boarders (hull 8, skill 2) against five defenders: four
+  raiders (hull 6, skill 1) and a captain (hull 8, skill 2) who guards the
+  bridge and never leaves it. Names are placeholders.
+- **Action points:** each crew member has **4** a turn, spent in any order
+  across the side: move a cell **1**, open or close a door **1**, shoot **2**,
+  hand-to-hand **2**. No diagonal moves; crew block the way, the fallen do not.
+- **Doors** start closed and block movement and sight. A door is worked from
+  either of its two cells. Opening one rouses the enemies in both rooms.
+- **Shooting:** range 6 cells (counted along the grid), straight line of sight
+  between cell centers (crew do not block it). d10 needed: 5 + half the extra
+  cells - skill, from 2 to 10. Damage 2.
+- **Hand to hand:** neighbors with nothing between them. d10 needed: 4 +
+  defender's skill - attacker's skill. Damage 3.
+- **Defenders** do nothing until alerted (they see a boarder, share a room with
+  one, are attacked, or hear their door open). Alerted ones strike if adjacent,
+  else shoot, else come toward the nearest boarder, opening doors.
+- **End:** won by ending your turn with a boarder on the bridge and no defender
+  on it, or by dropping every defender; lost if the party falls or **14 turns**
+  pass.
+- **Not in this version:** cover, overwatch, fog of war (the whole ship is
+  visible), stuns or prisoners, crew stats and traits (4.1, 4.2), healing.
+- **Code:** `core/crew/` is separate from the hex engine: `Skirmish` is the
+  general crew-on-grid fight, `BoardingAction` the mission. All dice come from
+  one `GameRng` and everything is recorded as events.
+- **Bot test (2026-11-26):** with the computer playing both sides the boarders
+  win about **55%** of 500 seeds (four defenders: 78%). The bot opens doors and
+  charges, so a person should do better.
+- **Screen** (`BoardingContext`, `InteriorView`; in the Missions menu): a
+  vector deck plan with the objective room outlined green, amber doors,
+  boarders as circles and defenders as diamonds. Click a boarder (or Tab),
+  then a green cell to move (the number is the cost), a circled door to work
+  it, or a ringed enemy to attack (hand to hand if adjacent, else a shot; the
+  hit chance is shown). Enter ends the turn. Touch has Next crew, End turn and
+  Back buttons; no zoom or pan yet. Battle logs are `boarding_*.jsonl`, can be
+  replayed (`BoardingAction.replay`), and `tools/battle_log.py` prints them.
+- **Build order:** (1) design and rules engine with tests (done); (2) the
+  screen (done); (3) play it and tune.
+- **First playtest (2026-11-26), log `boarding_20261126_090427_*`:** the
+  author won on turn 6 of 14 by holding the bridge, so the objective mattered.
+  Two of the five raiders (quarters and weapons) never woke, though they were
+  one door from the fight: a raider reacts only to what it sees, to being
+  attacked, or to its own room's door opening. The author noted that **raiders
+  neither summon help nor flee**.
+- **Ideas, not built**
+  - *Summoning help:* (a) a shout that spends 1 action point to rouse the
+    neighboring rooms; (b) an alarm a raider must reach, such as a bridge
+    console, to wake the whole ship, which the player can race to stop;
+    (c) reinforcements a few turns after the alarm (the most pressure, and the
+    biggest balance change).
+  - *Fleeing:* (a) a badly hurt raider (2 health or less) falls back toward a
+    friend or the bridge, closing doors behind; (b) a nerve check when hurt or
+    when a friend drops, to hold, fall back or surrender (ties to 4.1 Nerve and
+    4.3).
+  - *Suggested first try:* the alarm plus falling back, so a hurt raider runs
+    to wake the ship and the player chooses between chasing and advancing with
+    care. The captain stays put. Leave surrender and reinforcements until that
+    has been played; rerun the bot test and tune.
+
 ## 4. Crew System **[Decided: named crew with personalities and stats]**
 
 ### 4.1 Stats (proposed set of 4-5)
