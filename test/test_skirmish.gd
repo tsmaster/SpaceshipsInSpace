@@ -135,3 +135,91 @@ func test_a_guard_stays_in_its_room() -> void:
 	s.end_turn()
 	s.ai_turn()
 	assert_str(s.layout.room_at(foe.cell).id).is_equal("hold")
+
+
+## Hurt the foe to its flee point, with the alarm in the far corner of the bridge.
+func _hurt_runner() -> void:
+	s.has_alarm = true
+	s.alarm_cell = Vector2i(9, 2)
+	foe.flee_at = 2
+	foe.alerted = true
+	s._damage(foe, foe.max_hp - 2)
+
+
+func test_a_badly_hurt_crew_member_falls_back() -> void:
+	_hurt_runner()
+	assert_bool(foe.hurt()).is_true()
+	assert_str(s.events[-1]["type"]).is_equal("falls_back")
+
+
+func test_the_alarm_wakes_everyone_who_then_waits_a_turn() -> void:
+	_hurt_runner()
+	var sleeper := s.add_unit("Sleeper", 1, Vector2i(5, 0))
+	foe.cell = Vector2i(8, 2)
+	s.use_door(me, A, B)
+	s.end_turn()
+	assert_bool(s.sound_alarm(foe)).is_true()
+	assert_bool(sleeper.alerted).is_true()
+	assert_int(sleeper.ap).is_equal(0)
+	assert_int(foe.ap).is_equal(Skirmish.AP_PER_TURN - Skirmish.ALARM_COST)
+	assert_bool(s.sound_alarm(foe)).is_false()  # only once
+
+
+func test_the_alarm_is_out_of_reach_through_a_wall_or_for_boarders() -> void:
+	_hurt_runner()
+	foe.cell = Vector2i(9, 1)  # the weapons room, wall between
+	me.cell = Vector2i(8, 2)
+	assert_bool(s.can_sound_alarm(me)).is_false()
+	s.end_turn()
+	assert_bool(s.can_sound_alarm(foe)).is_false()
+
+
+func test_a_runner_shuts_doors_behind_and_reaches_the_alarm() -> void:
+	_hurt_runner()
+	var door_a := Vector2i(4, 2)
+	var door_b := Vector2i(5, 2)
+	for i in 4:
+		if s.alarm_raised:
+			break
+		s.end_turn()
+		s.ai_turn()
+	assert_bool(s.alarm_raised).is_true()
+	assert_str(s.layout.room_at(foe.cell).id).is_equal("bridge")
+	assert_bool(s.is_open(door_a, door_b)).is_false()
+	var shut := s.events.filter(func(e: Dictionary) -> bool: return e["type"] == "door" and not e["open"])
+	assert_int(shut.size()).is_greater_equal(1)
+
+
+func test_a_cornered_runner_fights_where_it_stands() -> void:
+	_hurt_runner()
+	foe.cell = Vector2i(2, 2)
+	me.cell = Vector2i(3, 2)
+	var others := [Vector2i(2, 1), Vector2i(2, 3)]
+	for i in others.size():
+		s.add_unit("Block %d" % i, 0, others[i])
+	s.end_turn()
+	var at := foe.cell
+	assert_bool(s.ai_action(foe)).is_true()
+	assert_bool(foe.cell == at).is_true()
+	assert_str(s.events.filter(func(e: Dictionary) -> bool: return e.has("target"))[-1]["unit"]).is_equal("Foe")
+
+
+func test_a_hurt_guard_stays_but_sounds_an_alarm_beside_it() -> void:
+	s.has_alarm = true
+	s.alarm_cell = Vector2i(9, 2)
+	foe.cell = Vector2i(9, 3)
+	foe.guard = true
+	foe.flee_at = 2
+	foe.alerted = true
+	s._damage(foe, foe.max_hp - 1)
+	s.end_turn()
+	s.ai_turn()
+	assert_bool(s.alarm_raised).is_true()
+	assert_bool(foe.cell == Vector2i(9, 3)).is_true()
+
+
+func test_the_dying_do_not_fall_back() -> void:
+	s.add_unit("Other", 1, Vector2i(5, 0))
+	foe.flee_at = 2
+	s._damage(foe, 99)
+	assert_bool(s.events.any(func(e: Dictionary) -> bool: return e["type"] == "falls_back")).is_false()

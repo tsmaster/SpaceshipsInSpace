@@ -535,6 +535,14 @@ and details below are **[Proposed]** first guesses.
 - **End:** won by ending your turn with a boarder on the bridge and no defender
   on it, or by dropping every defender; lost if the party falls or **14 turns**
   pass.
+- **Alarm and falling back (2026-11-27):** a console on the bridge calls the
+  whole ship. A defender at 2 health or less **falls back**: it stops closing
+  in, runs for the console, and shuts doors behind it. Standing on or beside the
+  console, it spends **1** action point to sound the alarm, which wakes every
+  defender; those it wakes act from their next turn. It works once. After the
+  alarm, runners head for the bridge. A cornered runner fights where it stands.
+  The captain never leaves the bridge but sounds the alarm if hurt and beside
+  it. The screen marks runners **FLEE** and the console **!**.
 - **Not in this version:** cover, overwatch, fog of war (the whole ship is
   visible), stuns or prisoners, crew stats and traits (4.1, 4.2), healing.
 - **Code:** `core/crew/` is separate from the hex engine: `Skirmish` is the
@@ -559,20 +567,18 @@ and details below are **[Proposed]** first guesses.
   one door from the fight: a raider reacts only to what it sees, to being
   attacked, or to its own room's door opening. The author noted that **raiders
   neither summon help nor flee**.
-- **Ideas, not built**
-  - *Summoning help:* (a) a shout that spends 1 action point to rouse the
-    neighboring rooms; (b) an alarm a raider must reach, such as a bridge
-    console, to wake the whole ship, which the player can race to stop;
-    (c) reinforcements a few turns after the alarm (the most pressure, and the
-    biggest balance change).
-  - *Fleeing:* (a) a badly hurt raider (2 health or less) falls back toward a
-    friend or the bridge, closing doors behind; (b) a nerve check when hurt or
-    when a friend drops, to hold, fall back or surrender (ties to 4.1 Nerve and
-    4.3).
-  - *Suggested first try:* the alarm plus falling back, so a hurt raider runs
-    to wake the ship and the player chooses between chasing and advancing with
-    care. The captain stays put. Leave surrender and reinforcements until that
-    has been played; rerun the bot test and tune.
+- **Second playtest (2026-11-27), log `boarding_20261127_081345_*`:** the
+  author won on turn 6 and lost Okafor, shot twice by the captain after going
+  onto the bridge first. The first runner shut a door behind it but was killed
+  before it reached the console, so the alarm never sounded.
+- **Open: the alarm helps the boarders.** In 1000 bot battles they win 52.5%
+  with no falling back, 51.9% when runners have no alarm to sound, and
+  **67.3%** with both. A likely cause (not confirmed) is that woken raiders
+  arrive one at a time into the party's fire. Trials: runners shoot before
+  running, 57%; that plus raiders who only step into view with a shot left, 55%
+  (against 49-52% without the alarm). Neither is built.
+- **Ideas, not built:** a shout that rouses neighboring rooms, reinforcements
+  after the alarm, a nerve check with surrender (4.1 Nerve, 4.3).
 
 ## 4. Crew System **[Decided: named crew with personalities and stats]**
 

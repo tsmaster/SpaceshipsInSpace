@@ -9,6 +9,9 @@ extends RefCounted
 ## hand. Doors start closed and block both movement and sight. All dice come
 ## from one GameRng, and everything that happens is recorded in `events`.
 ##
+## A mission may give the defenders an alarm: a console that, once sounded,
+## rouses all of them. A badly hurt defender falls back to sound it.
+##
 ## A mission is a subclass that overrides `check_end` and `side_ended`.
 
 signal event_logged(event: Dictionary)
@@ -16,12 +19,14 @@ signal event_logged(event: Dictionary)
 enum Phase { PLAY, OVER }
 
 ## Bump when a rules change would make old logs replay differently.
-const RULES_VERSION := 1
+const RULES_VERSION := 2
 const AP_PER_TURN := 4
 const MOVE_COST := 1  ## per cell
 const DOOR_COST := 1
 const SHOOT_COST := 2
 const MELEE_COST := 2
+const ALARM_COST := 1
+const ALARM_SIDE := 1  ## the side the alarm calls
 const SHOOT_BASE := 5  ## d10 needed at one cell, before skill
 const SHOOT_PER_CELL := 0.5  ## how much each further cell adds
 const MELEE_BASE := 4  ## d10 needed against an equal
@@ -43,11 +48,19 @@ class Unit:
 	# Computer play.
 	var alerted := false  ## knows there is a fight
 	var guard := false  ## will not leave the room it starts in
+	var flee_at := 0  ## hurt to this health or less, it falls back (0: never)
+	var behind: Array[Vector2i] = []  ## a door just come through, to be shut
+
+	func hurt() -> bool:
+		return alive and hp > 0 and hp <= flee_at
 
 
 var layout: ShipLayout
 var units: Array[Unit] = []
 var open_doors := {}  ## door key -> true
+var has_alarm := false
+var alarm_cell := Vector2i.ZERO  ## where the alarm console is
+var alarm_raised := false
 var rng: GameRng
 var seed_value := 1
 var side := 0
@@ -81,6 +94,7 @@ func add_unit(p_name: String, p_side: int, p_cell: Vector2i, stats := {}) -> Uni
 	u.gun_damage = int(stats.get("gun_damage", u.gun_damage))
 	u.melee_damage = int(stats.get("melee_damage", u.melee_damage))
 	u.guard = bool(stats.get("guard", false))
+	u.flee_at = int(stats.get("flee_at", u.flee_at))
 	units.append(u)
 	return u
 
@@ -222,6 +236,34 @@ func use_door(unit: Unit, a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
+# -- The alarm ----------------------------------------------------------------
+
+
+## True if `unit` stands at the console, or beside it with nothing between.
+func at_alarm(c: Vector2i) -> bool:
+	return has_alarm and (c == alarm_cell or passable(c, alarm_cell))
+
+
+func can_sound_alarm(unit: Unit) -> bool:
+	return can_act(unit) and not alarm_raised and unit.side == ALARM_SIDE and unit.ap >= ALARM_COST and at_alarm(unit.cell)
+
+
+## Rouse everyone on the alarm's side. Those it wakes start moving on their next
+## turn, so the other side gets a turn's warning.
+func sound_alarm(unit: Unit) -> bool:
+	if not can_sound_alarm(unit):
+		return false
+	unit.ap -= ALARM_COST
+	alarm_raised = true
+	_log("%s sounds the alarm!" % unit.name)
+	_event("alarm", {"unit": unit.name, "ap": unit.ap})
+	for u in living(ALARM_SIDE):
+		if not u.alerted:
+			_alert(u)
+			u.ap = 0
+	return true
+
+
 # -- Fighting -----------------------------------------------------------------
 
 
@@ -281,7 +323,11 @@ func _attack(kind: String, unit: Unit, target: Unit, need: int, damage: int) -> 
 
 
 func _damage(unit: Unit, amount: int) -> void:
+	var was_hurt := unit.hurt()
 	unit.hp = maxi(0, unit.hp - amount)
+	if unit.hurt() and not was_hurt and not unit.guard:
+		_log("  %s falls back!" % unit.name)
+		_event("falls_back", {"unit": unit.name})
 	if unit.hp == 0 and unit.alive:
 		unit.alive = false
 		_log("  %s is down!" % unit.name)
@@ -387,13 +433,19 @@ func ai_turn() -> void:
 
 
 ## One computer action for a crew member: fight if it can, else close in on the
-## nearest enemy (a guard stays in its room). Returns false when it is done. The
-## unwary do nothing.
+## nearest enemy (a guard stays in its room). The badly hurt sound the alarm and
+## fall back instead of closing in. Returns false when it is done. The unwary do
+## nothing.
 func ai_action(unit: Unit) -> bool:
 	if not can_act(unit):
 		return false
 	if unit.side == 1 and not unit.alerted:
 		return false
+	if unit.hurt():
+		if sound_alarm(unit):
+			return true
+		if not unit.guard and _ai_fall_back(unit):
+			return true
 	var foes := living(1 - unit.side)
 	# The weakest first, then the nearest.
 	foes.sort_custom(func(a: Unit, b: Unit) -> bool:
@@ -404,7 +456,61 @@ func ai_action(unit: Unit) -> bool:
 	for foe in foes:
 		if can_shoot(unit, foe):
 			return shoot(unit, foe)
+	if unit.hurt():
+		return false
 	return _ai_advance(unit, foes)
+
+
+## One step of a retreat: shut the door just come through, or head on toward
+## the alarm console (once it has sounded, toward the console's room). Returns
+## false if there is nowhere further to go, or no way there.
+func _ai_fall_back(unit: Unit) -> bool:
+	if not unit.behind.is_empty():
+		var a := unit.behind[0]
+		var b := unit.behind[1]
+		if is_open(a, b) and can_use_door(unit, a, b):
+			unit.behind = []
+			return use_door(unit, a, b)
+		if not is_open(a, b) or (unit.cell != a and unit.cell != b):
+			unit.behind = []
+	if not has_alarm:
+		return false
+	var arrived := func(c: Vector2i) -> bool:
+		if alarm_raised:
+			return layout.room_at(c) == layout.room_at(alarm_cell)
+		return c == alarm_cell or (layout.can_step(c, alarm_cell) and layout.room_at(c) == layout.room_at(alarm_cell))
+	if arrived.call(unit.cell):
+		return false
+	var step := _first_step(unit, arrived)
+	if step == unit.cell:
+		return false
+	var from := unit.cell
+	if not passable(from, step):
+		return use_door(unit, from, step)
+	if not move(unit, step):
+		return false
+	if layout.has_door(from, step):
+		unit.behind = [from, step]
+	return true
+
+
+## The first cell on the shortest clear way (through doors, around crew) to a
+## cell `arrived` accepts, or the unit's own cell if there is none.
+func _first_step(unit: Unit, arrived: Callable) -> Vector2i:
+	var came := {unit.cell: unit.cell}
+	var frontier: Array[Vector2i] = [unit.cell]
+	while not frontier.is_empty():
+		var at: Vector2i = frontier.pop_front()
+		if at != unit.cell and arrived.call(at):
+			while came[at] != unit.cell:
+				at = came[at]
+			return at
+		for d in ShipLayout.ORTHO:
+			var n := at + d
+			if not came.has(n) and layout.can_step(at, n) and unit_at(n) == null:
+				came[n] = at
+				frontier.append(n)
+	return unit.cell
 
 
 ## One step along the shortest way to the nearest enemy, opening the door in

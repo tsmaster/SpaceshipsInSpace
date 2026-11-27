@@ -20,6 +20,9 @@ static func make(p_seed := 1) -> BoardingAction:
 	b.objective_room = str(data.get("objective_room", "bridge"))
 	b.turn_limit = int(data.get("turn_limit", 14))
 	b.layout = ShipLayout.load_file(str(data["layout"]))
+	if data.has("alarm"):
+		b.has_alarm = true
+		b.alarm_cell = _cell(data["alarm"])
 	for pair in [["attackers", 0], ["defenders", 1]]:
 		for spec: Dictionary in data[pair[0]]:
 			b.add_unit(str(spec["name"]), pair[1], Vector2i(int(spec["at"][0]), int(spec["at"][1])), spec)
@@ -39,7 +42,7 @@ static func replay(log: Array[Dictionary]) -> BoardingAction:
 				return null
 			b = make(int(e["seed"]))
 			continue
-		if not type in ["move", "door", "shot", "melee", "end_turn"]:
+		if not type in ["move", "door", "shot", "melee", "alarm", "end_turn"]:
 			continue  # results of the actions, which happen again by themselves
 		if b == null:
 			return null
@@ -53,6 +56,8 @@ static func replay(log: Array[Dictionary]) -> BoardingAction:
 				ok = b.shoot(b.unit_named(e["unit"]), b.unit_named(e["target"]))
 			"melee":
 				ok = b.melee(b.unit_named(e["unit"]), b.unit_named(e["target"]))
+			"alarm":
+				ok = b.sound_alarm(b.unit_named(e["unit"]))
 			"end_turn":
 				ok = b.end_turn()
 		if not ok:

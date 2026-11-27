@@ -8,6 +8,7 @@ const WALL_BLUE := Color(0.25, 0.45, 1.0)
 const DOOR_AMBER := Color(1.0, 0.75, 0.2)
 const FRIEND := Color(0.3, 1.0, 0.35)
 const ENEMY := Color(1.0, 0.4, 0.25)
+const ALARM_RED := Color(1.0, 0.15, 0.15)
 const PADDING := 8.0
 ## How close to a door's middle a click counts as the door, in cells.
 const DOOR_REACH := 0.3
@@ -98,6 +99,8 @@ func _draw() -> void:
 	for door in usable_doors:
 		var middle := (center(door[0]) + center(door[1])) / 2.0
 		draw_arc(middle, s * 0.16, 0.0, TAU, 24, Color(Color.WHITE, 0.8), 1.5, true)
+	if fight.has_alarm:
+		_draw_alarm(s)
 	for u in fight.units:
 		if not u.alive:
 			_draw_fallen(u, s)
@@ -160,6 +163,8 @@ func _draw_unit(u: Skirmish.Unit, s: float) -> void:
 		if u.guard:
 			_diamond(at, r * 1.4, color)
 	_text(at + Vector2(-s * 0.08, s * 0.09), u.name.left(1), s * 0.27, color)
+	if u.hurt() and not u.guard:
+		_text(at + Vector2(-s * 0.2, -s * 0.34), "FLEE", s * 0.18, Color.WHITE)
 	var half := s * 0.3
 	var y := s * 0.41
 	var frac := float(u.hp) / maxf(1.0, u.max_hp)
@@ -169,6 +174,22 @@ func _draw_unit(u: Skirmish.Unit, s: float) -> void:
 			draw_circle(at + Vector2((i - (u.ap - 1) / 2.0) * s * 0.12, -s * 0.41), s * 0.03, color)
 	if u == selected:
 		draw_arc(at, s * 0.42, 0.0, TAU, 32, Color.WHITE, 2.0, true)
+
+
+## The alarm console, in a corner of its cell so crew do not hide it: amber and
+## quiet, or red with a burst around it once sounded.
+func _draw_alarm(s: float) -> void:
+	var color := ALARM_RED if fight.alarm_raised else DOOR_AMBER
+	var at := corner(fight.alarm_cell) + Vector2(s * 0.8, s * 0.2)
+	var r := s * 0.1
+	var box := PackedVector2Array([at + Vector2(-r, -r), at + Vector2(r, -r), at + Vector2(r, r), at + Vector2(-r, r), at + Vector2(-r, -r)])
+	draw_polyline(box, Color(color, 0.22), 6.0, true)
+	draw_polyline(box, color, 1.6, true)
+	_text(at + Vector2(-s * 0.025, s * 0.06), "!", s * 0.18, color)
+	if fight.alarm_raised:
+		for i in 8:
+			var d := Vector2.from_angle(TAU * i / 8.0)
+			_glow(at + d * r * 1.6, at + d * r * 2.2, color)
 
 
 func _draw_fallen(u: Skirmish.Unit, s: float) -> void:

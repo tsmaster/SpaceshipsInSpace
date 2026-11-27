@@ -124,6 +124,10 @@ def show_boarding(events):
             st[2] += hit_chance(e["need"])
         elif t in ("alert", "down"):
             print(f"{head}{t} {who}")
+        elif t == "falls_back":
+            print(f"{head}{who} falls back")
+        elif t == "alarm":
+            print(f"{head}ALARM sounded by {who}")
     for (side, kind), (n, hits, expected) in sorted(stats.items()):
         print(f"  s{side} {kind}: {n} tries, {hits} hits (expected {expected:.1f})")
     end = [e for e in events if e["type"] in ("skirmish_end", "skirmish_abandoned")]

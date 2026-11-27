@@ -323,7 +323,7 @@ func _hud_text(targets: Array) -> String:
 		return "%s.  %s" % [verdict, "Tap Again to fight again, Back to leave." if touch_controls else "Press R to fight again, Esc to leave."]
 	var text := "Turn %d of %d   Take the %s: end a turn with crew on it and no defender there\n" % [fight.turn, fight.turn_limit, fight.objective_room]
 	if not _playing():
-		return text + "Enemy turn..."
+		return text + "Enemy turn..." + _alarm_note()
 	text += "%s  health %d/%d  action points %d" % [selected.name, selected.hp, selected.max_hp, selected.ap]
 	if not targets.is_empty():
 		var parts: Array = targets.map(func(t: Dictionary) -> String:
@@ -333,4 +333,15 @@ func _hud_text(targets: Array) -> String:
 	text += "\nMove %d a cell, door %d, attack %d.   " % [Skirmish.MOVE_COST, Skirmish.DOOR_COST, Skirmish.SHOOT_COST]
 	if fight.living(0).all(func(u: Skirmish.Unit) -> bool: return u.ap == 0):
 		text += "Everyone is spent: " + ("tap End turn" if touch_controls else "press Enter")
-	return text
+	return text + _alarm_note()
+
+
+## What the player needs to know about the alarm, if anything.
+func _alarm_note() -> String:
+	if fight.alarm_raised:
+		return "   ALARM: the whole ship is awake"
+	var runners: Array = fight.living(1).filter(func(u: Skirmish.Unit) -> bool: return u.hurt() and not u.guard)
+	if runners.is_empty():
+		return ""
+	var names: Array = runners.map(func(u: Skirmish.Unit) -> String: return u.name)
+	return "   %s fleeing to sound the alarm (!)" % (", ".join(names) + (" is" if names.size() == 1 else " are"))

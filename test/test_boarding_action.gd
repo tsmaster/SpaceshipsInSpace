@@ -62,7 +62,8 @@ func test_computer_battles_finish_and_repeat_with_the_seed() -> void:
 
 
 func test_a_logged_fight_replays_exactly() -> void:
-	for seed_value in [2, 7, 9]:
+	var alarms := 0
+	for seed_value in range(1, 13):
 		var g := BoardingAction.make(seed_value)
 		var guard := 0
 		while g.phase == Skirmish.Phase.PLAY and guard < 60:
@@ -75,10 +76,22 @@ func test_a_logged_fight_replays_exactly() -> void:
 		var replayed := BoardingAction.replay(BattleLogFile.read_events(log_file.path))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(log_file.path))
 		assert_object(replayed).is_not_null()
+		alarms += 1 if g.alarm_raised else 0
+		assert_bool(replayed.alarm_raised == g.alarm_raised).is_true()
 		assert_int(replayed.winner).is_equal(g.winner)
 		for i in g.units.size():
 			assert_int(replayed.units[i].hp).is_equal(g.units[i].hp)
 			assert_bool(replayed.units[i].cell == g.units[i].cell).is_true()
+	assert_int(alarms).is_greater(0)  # so replaying one has been tried
+
+
+func test_the_raiders_have_an_alarm_on_the_bridge() -> void:
+	assert_bool(b.has_alarm).is_true()
+	assert_str(b.layout.room_at(b.alarm_cell).id).is_equal("bridge")
+	for u in b.living(1):
+		assert_int(u.flee_at).is_equal(2)
+	for u in b.living(0):
+		assert_int(u.flee_at).is_equal(0)
 
 
 func test_leaving_a_fight_unfinished_is_logged_once() -> void:
