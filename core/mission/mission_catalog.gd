@@ -8,6 +8,7 @@ const ENTRIES := [
 	{"id": "escort", "name": "Convoy Escort"},
 	{"id": "salvage", "name": "Salvage Run"},
 	{"id": "boarding", "name": "Boarding Action"},
+	{"id": "smuggling", "name": "Smuggling Run"},
 ]
 
 
@@ -36,4 +37,6 @@ static func make(id: String, p_seed := 1, asteroid_count := -1) -> DuelState:
 			return EscortMission.make(p_seed, asteroid_count)
 		"salvage":
 			return SalvageMission.make(p_seed, asteroid_count)
+		"smuggling":
+			return SmugglingMission.make(p_seed, asteroid_count)
 	return null

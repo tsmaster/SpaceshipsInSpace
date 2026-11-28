@@ -72,7 +72,8 @@ in this style. `SandboxView._glow()` and `VectorShapes` are the starting points.
 ```
 core/       pure logic (grid/: ship interiors;
             sandbox/: SandboxState; duel/: DuelState rules, battle logs;
-            mission/: Mission base, MissionCatalog, RelayMission, EscortMission, SalvageMission;
+            mission/: Mission base, MissionCatalog, RelayMission, EscortMission,
+            SalvageMission, SmugglingMission;
             crew/: Skirmish, the crew-on-grid fight, and BoardingAction; rng.gd)
 contexts/   Context subclasses: GameRoot, and one per screen/game layer
 assets/     fonts etc.; each folder has a README with credits and licenses

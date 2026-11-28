@@ -880,6 +880,24 @@ func test_the_salvage_screen_shows_cargo_and_marks_the_wrecks() -> void:
 	assert_bool(sandbox.view.salvage[0]["salvaged"]).is_true()
 
 
+func test_the_smuggling_screen_shows_what_patrols_will_watch() -> void:
+	var sandbox := SandboxContext.new()
+	sandbox.log_directory = ""
+	sandbox.mission_id = "smuggling"
+	sandbox.enemy_delay = 0.0
+	await parent.replace_child(sandbox)
+	assert_str(sandbox._hud.text).contains("Scan 0 of 2")
+	assert_str(sandbox._hud.text).contains("east edge")
+	assert_bool(sandbox.view.watch["cones"].is_empty()).is_false()
+	assert_int(sandbox.view.watch["ghosts"].size()).is_equal(3)
+	assert_bool(sandbox.view.watch["dots"].is_empty()).is_false()
+	var run := sandbox.duel.mission as SmugglingMission
+	run.shot_fired(sandbox.duel, run.player(sandbox.duel))
+	sandbox._refresh()
+	assert_bool(sandbox.view.watch.is_empty()).is_true()
+	assert_str(sandbox._hud.text).contains("HUNTING")
+
+
 # -- Boarding -----------------------------------------------------------------
 
 

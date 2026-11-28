@@ -194,6 +194,14 @@ def print_timeline(events):
             print(f"{head}SALVAGED {e['wreck']}: {e['cargo']} cargo ({e['haul']}/{e['quota']})")
         elif t == "raiders_arrive":
             print(f"{head}RAIDERS near {hx(e['hex'])}: {', '.join(e['ships'])} appear")
+        elif t == "patrol_move":
+            print(f"{head}patrols to " + ", ".join(f"{s['ship']} {hx(s['hex'])} f{s['facing']}" for s in e["ships"]))
+        elif t == "spotted":
+            print(f"{head}SPOTTED by {', '.join(e['ships'])}: {e['progress']} of {e['of']}")
+        elif t == "scan_lost":
+            print(f"{head}slipped out of view")
+        elif t == "patrols_hostile":
+            print(f"{head}PATROLS HOSTILE ({e['why']})")
         elif t == "patrol_arrives":
             print(f"{head}{e['ship']} arrives at {hx(e['hex'])}")
         elif t == "destroyed":

@@ -580,6 +580,42 @@ and details below are **[Proposed]** first guesses.
 - **Ideas, not built:** a shout that rouses neighboring rooms, reinforcements
   after the alarm, a nerve check with surrender (4.1 Nerve, 4.3).
 
+### 3.10 Smuggling Run Mission
+
+Cross a belt of rocks without being scanned by the patrols (see section 7 and
+3.5). **[Decided]** (2026-11-28): the scan is a **forward cone**, a completed
+scan starts a **chase** you can survive, and there are no other tools (no
+running dark) in this version. The details are **[Proposed]**.
+
+- **Setup:** the 17 x 11 map, a Starling on the west edge, three patrols
+  (Corsairs) on fixed loops, and 18 rocks that **do not drift**, so cover stays
+  where you plan around it. The loaded hold handles worse: top speed **3**,
+  start speed 2, turn budget **1**. Data is `data/missions/smuggling.json`.
+- **Routes:** the seed picks one of three route layouts, where each patrol is
+  on its loop and where the rocks lie (never on a route). No patrol sees the
+  start on the first turn.
+- **Patrols:** while quiet each moves 2 hexes along its loop after your turn,
+  and stops short of a ship in the way. They take no other action.
+- **Watching:** a patrol sees hexes up to **5** away, within **60 degrees**
+  either side of its nose, unless a rock is in the line.
+- **Scan:** checked after the patrols move. Ending **two rounds running** in
+  view completes it; one round out of view starts the count over.
+- **Chase:** after a completed scan you get one move, then the patrols fly and
+  fire like ordinary computer ships. **Firing** at a patrol turns them at once.
+- **End:** won by ending a turn on the east edge column, seen or not (the log
+  says which); lost if your ship is destroyed.
+- **Screen:** while you plan, the hexes the patrols will watch after your move
+  are outlined red, faint ships show where they will be, and dots mark where
+  your move can end unseen (amber if that takes a stunt). The HUD says whether
+  the planned move ends in view. Gun range is hidden while sneaking.
+- **Search test (2026-11-28):** a search of every move without stunts finds a
+  way across with no sighting at all in 90 of 90 seeds (median 6 turns).
+  Flying straight east without looking is scanned in about 55% of 200. With
+  the Starling's usual top speed of 4 it was crossable in 5 turns and flying
+  blind was scanned only 35%.
+- **Not in this version:** running dark, cargo choices, clues, patrols that
+  investigate, and a difference in payoff for a clean run.
+
 ## 4. Crew System **[Decided: named crew with personalities and stats]**
 
 ### 4.1 Stats (proposed set of 4-5)

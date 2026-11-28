@@ -32,7 +32,8 @@ var log_directory := "user://battle_logs"
 var ships_per_side := 1
 
 ## Fly a mission (see MissionCatalog) instead of a duel: "relay_inspection"
-## (design.md 3.6), "escort" (3.7) or "salvage" (3.8). Empty is a plain duel.
+## (design.md 3.6), "escort" (3.7), "salvage" (3.8) or "smuggling" (3.10).
+## Empty is a plain duel.
 var mission_id := ""
 
 ## Asteroids for the mission; -1 uses the mission's own number (tests set 0).
@@ -91,7 +92,7 @@ func build() -> void:
 	# clips its drawing, so a zoomed map stays inside it.
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.offset_left = 16
-	view.offset_top = 96
+	view.offset_top = 96 if mission_id == "" else 136  # missions say more
 	view.offset_right = -16
 	view.offset_bottom = -112
 	screen.add_child(view)
@@ -547,9 +548,13 @@ func _refresh() -> void:
 		for t in duel.targets_for(duel.active):
 			marks.append({"hex": t.hex, "color": TARGET})
 	view.marks = marks
-	view.range_rings = _range_rings() + _exit_rings()
+	# Slipping past patrols, your gun's reach is only clutter.
+	var smuggle := duel.mission as SmugglingMission
+	var sneaking := smuggle != null and not smuggle.hostile and duel.phase == DuelState.Phase.MOVE
+	view.range_rings = ([] if sneaking else _range_rings()) + _exit_rings()
 	view.relays = _relay_marks()
 	view.salvage = _salvage_marks()
+	view.watch = _watch_marks()
 	view.dimmed = sandbox.ships.filter(func(s: SandboxState.Ship) -> bool: return duel.has_acted(s))
 	view.preview_ship = duel.active if _can_plan() and plan_speed == 0 else null
 	view.preview_facing = plan_facing
@@ -642,6 +647,9 @@ func _exit_rings() -> Array:
 	var run := duel.mission as SalvageMission
 	if run != null and run.loaded():
 		hexes = run.exit_hexes(duel)
+	var smuggle := duel.mission as SmugglingMission
+	if smuggle != null:
+		hexes = smuggle.exit_hexes(duel)
 	return [] if hexes.is_empty() else [{"hexes": hexes, "color": TitleContext.GREEN}]
 
 
@@ -650,6 +658,23 @@ func _salvage_marks() -> Array:
 	if run == null:
 		return []
 	return run.wrecks.map(func(w: SalvageMission.Wreck) -> Dictionary: return {"hex": w.hex, "salvaged": w.salvaged, "cargo": w.cargo if w.salvaged else 0})
+
+
+## While the patrols are quiet and you plan a move: what they will watch after
+## it, where they will be, and where you can end unseen. Empty otherwise.
+func _watch_marks() -> Dictionary:
+	var m := duel.mission as SmugglingMission
+	if m == null or m.hostile or duel.phase == DuelState.Phase.OVER or not _can_plan():
+		return {}
+	var me := m.player(duel)
+	var end: Vector2i = plan_end()["hex"] if plan_steps.size() == plan_speed else me.hex
+	var ghosts: Array = m.next_poses(duel, end).map(func(pose: Dictionary) -> Dictionary: return {"hex": pose["hex"], "facing": pose["facing"], "hull": pose["patrol"].ship.hull})
+	var dots: Array = []
+	var ends := m.reach(duel, plan_steps, plan_speed)
+	for h: Vector2i in ends:
+		if not m.seen_after(duel, h):
+			dots.append({"hex": h, "safe": ends[h]})
+	return {"cones": m.watched_next(duel, end), "ghosts": ghosts, "dots": dots}
 
 
 ## The mission's status lines: stations done, enemies, the patrol warning, and
@@ -661,6 +686,9 @@ func _mission_status() -> String:
 	var run := duel.mission as SalvageMission
 	if run != null:
 		return _salvage_status(run)
+	var smuggle := duel.mission as SmugglingMission
+	if smuggle != null:
+		return _smuggling_status(smuggle)
 	var m := duel.mission as RelayMission
 	var line := "%s   Relays inspected %d/%d" % [_fleet_text(0), m.inspected_count(), m.stations.size()]
 	var foes := _fleet_text(1)
@@ -709,6 +737,22 @@ func _salvage_status(m: SalvageMission) -> String:
 	return line + "   ".join(notes) + "\n"
 
 
+func _smuggling_status(m: SmugglingMission) -> String:
+	var line := "%s   turn %d   %d hexes to the east edge\n" % [_fleet_text(0), duel.turn, m.hexes_to_exit(duel)]
+	if m.hostile:
+		return line + "THE PATROLS ARE HUNTING YOU: %s\n" % _fleet_text(1)
+	if m._scanned:
+		return line + "SCANNED: the patrols turn on you next turn\n"
+	var notes: Array[String] = ["Scan %d of %d" % [m.progress, m.scan_turns]]
+	if _can_plan() and plan_steps.size() == plan_speed:
+		if m.seen_after(duel, plan_end()["hex"]):
+			notes.append("THIS MOVE ENDS IN VIEW (%d of %d)" % [m.progress + 1, m.scan_turns])
+		else:
+			notes.append("this move ends unseen")
+	notes.append("red: watched after your move   dots: where you can end unseen")
+	return line + "   ".join(notes) + "\n"
+
+
 func _wave_notes(m: Mission) -> Array[String]:
 	var due := m.next_wave_in(duel)
 	if due == 1:
@@ -752,6 +796,8 @@ func _hud_text() -> String:
 			return status + who + "Guns knocked out: no fire this turn. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
 		if parts.is_empty():
 			return status + who + "No target in range. " + _hint("Enter: end turn", "Tap Hold fire to end the turn")
+		if duel.mission is SmugglingMission and not duel.mission.hostile:
+			who += "Firing will turn the patrols on you. "
 		return status + who + _hint("Click to fire (", "Tap a target to fire (") + ", ".join(parts) + ").  " + _hint("Enter: hold fire", "Or tap Hold fire")
 	var info := duel.stunt_info(duel.active, plan_steps)
 	var text := status + who + "Speed %d%s (%s%d to %d)   hexes chosen %d/%d   turns %d/%d safe" % [plan_speed, " = hold position, facing %s (%s)" % [DuelState.FACING_NAMES[plan_facing], _hint("Left/Right or click a side to turn", "Turn left/right or tap a side")] if plan_speed == 0 else "", _hint("Up/Down, ", ""), duel.throttle_options(duel.active)[0], duel.throttle_options(duel.active)[-1], plan_steps.size(), plan_speed, info["turns"], duel.active.turn_budget]

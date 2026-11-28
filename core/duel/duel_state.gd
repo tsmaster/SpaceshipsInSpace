@@ -106,7 +106,7 @@ static func start(p_world: SandboxState, p_seed: int, asteroid_count: int, p_mis
 	d.seed_value = p_seed
 	d.rng = GameRng.new(p_seed)
 	var begin := {"seed": p_seed, "rules_version": RULES_VERSION, "asteroid_count": asteroid_count, "map": [d.world.map.cols, d.world.map.rows], "bodies": d.world.bodies.map(func(b: SandboxState.Body) -> Dictionary: return {"kind": b.kind, "hex": _h(b.hex), "id": b.id, "heading": b.heading, "period": b.period, "timer": b.timer}), "ships": d.world.ships.map(func(sh: SandboxState.Ship) -> Dictionary: return d._ship_data(sh, true))}
-	begin.merge(extra)
+	begin.merge(extra, true)
 	d._event("battle_start", begin)
 	d._begin_side(0)
 	d._log("Turn 1. Your move.")
@@ -365,6 +365,8 @@ func fire(target: SandboxState.Ship) -> bool:
 		shot["damage"] = active.gun_damage
 		shot["target_hp_after"] = maxi(0, target.hp - active.gun_damage)
 	_event("fire", shot)
+	if mission != null:
+		mission.shot_fired(self, active)
 	if hit:
 		_log("%s fires at %s: rolled %d (needed %d)%s: hit for %d." % [active.name, target.name, roll, need, " from behind" if tail == TAIL_BONUS_ASTERN else (" from the quarter" if tail > 0 else ""), active.gun_damage])
 		_damage(target, active.gun_damage)
@@ -600,9 +602,10 @@ func _finish_active() -> void:
 				return
 		var next_side := 1 - side
 		var round_ends := next_side == 0
-		if not world.ships.any(func(sh: SandboxState.Ship) -> bool: return sh.alive and sh.team == next_side):
-			# Nobody on the other side (a mission before its enemies show up):
-			# this side goes again, and the round ends here.
+		if not world.ships.any(func(sh: SandboxState.Ship) -> bool: return sh.alive and sh.team == next_side and not sh.autopilot):
+			# Nobody on the other side to take a turn (a mission before its
+			# enemies show up, or while they fly set routes): this side goes
+			# again, and the round ends here.
 			next_side = side
 			round_ends = true
 		if round_ends:

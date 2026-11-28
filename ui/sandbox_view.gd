@@ -60,6 +60,14 @@ var salvage: Array = []:
 		salvage = value
 		queue_redraw()
 
+## What patrols will watch in a smuggling run, or {}: {cones: hexes watched,
+## ghosts: {hex, facing, hull} where each patrol will be, dots: {hex, safe}
+## where the ship can end unseen (not safe: only with a stunt)}.
+var watch: Dictionary = {}:
+	set(value):
+		watch = value
+		queue_redraw()
+
 ## Gun ranges to show: {hexes, color}. The hexes are the edge of what a gun can
 ## hit (exactly at its range, in line of sight); each is outlined faintly.
 var range_rings: Array = []:
@@ -182,6 +190,10 @@ func _draw() -> void:
 			for h in Hex.ring(info["hex"], 1):
 				if state.map.contains(h):
 					draw_polyline(_closed(_layout.corners(h)), Color(TEAM_COLORS[2], 0.3), 2.0, true)
+	for h: Vector2i in watch.get("cones", []):
+		var pts := _closed(_inset(h, 0.82))
+		draw_polyline(pts, Color(TEAM_COLORS[1], 0.14), 5.0, true)
+		draw_polyline(pts, Color(TEAM_COLORS[1], 0.5), 1.2, true)
 	for ring in range_rings:
 		for h: Vector2i in ring["hexes"]:
 			var pts := _closed(_layout.corners(h))
@@ -212,6 +224,12 @@ func _draw() -> void:
 				_draw_station_hull(ship)  # the relay's own icon is its picture
 			else:
 				_draw_ship(ship)
+	for ghost in watch.get("ghosts", []):
+		var angle := Hex.facing_angle(ghost["facing"])
+		for line in VectorShapes.place(VectorShapes.HULLS[ghost["hull"]], _layout.to_pixel(ghost["hex"]), angle, _layout.size * 0.5):
+			_glow(line, Color(TEAM_COLORS[1], 0.45), false)
+	for dot in watch.get("dots", []):
+		_glow_circle(_layout.to_pixel(dot["hex"]), _layout.size * 0.12, Color(0.4, 0.9, 1.0) if dot["safe"] else TEAM_COLORS[2])
 
 
 ## What is left of a destroyed ship: its hull outline broken into separate
@@ -382,6 +400,15 @@ func _glow(points: PackedVector2Array, color: Color, bright := true) -> void:
 func _glow_circle(center: Vector2, radius: float, color: Color) -> void:
 	draw_arc(center, radius, 0.0, TAU, 48, Color(color, 0.22), 6.0, true)
 	draw_arc(center, radius, 0.0, TAU, 48, color, 1.6, true)
+
+
+## A hex's corners drawn in toward its middle.
+func _inset(h: Vector2i, by: float) -> PackedVector2Array:
+	var center := _layout.to_pixel(h)
+	var out := PackedVector2Array()
+	for p in _layout.corners(h):
+		out.append(center.lerp(p, by))
+	return out
 
 
 func _closed(points: PackedVector2Array) -> PackedVector2Array:

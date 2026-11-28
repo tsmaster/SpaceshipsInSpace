@@ -1,7 +1,7 @@
 class_name Mission
 extends RefCounted
-## What every mission shares: a title, the three hooks DuelState calls
-## (`after_side`, `round_started`, `check_end`), and waves of raiders that
+## What every mission shares: a title, the hooks DuelState calls
+## (`after_side`, `round_started`, `shot_fired`, `check_end`), and waves of raiders that
 ## arrive on turn counts. A mission adds its own rules on top of the duel's
 ## flying and shooting. See MissionCatalog for the list.
 
@@ -32,6 +32,11 @@ func round_started(d: DuelState) -> void:
 	for w in waves:
 		if not w.arrived and d.turn >= w.turn:
 			_arrive(d, w)
+
+
+## A shot has been fired (its damage not yet applied).
+func shot_fired(_d: DuelState, _shooter: SandboxState.Ship) -> void:
+	pass
 
 
 ## Called when a ship is destroyed and after each side. Ends the battle if the

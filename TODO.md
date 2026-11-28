@@ -3,6 +3,19 @@
 Loose tasks and experiments, not tied to a design decision. Design questions go
 in `design.md`; references go in `docs/references.md`.
 
+## Interface
+
+- [ ] **Mouseover help on the map.** Point at a hex and see what the icons and
+  outlines there mean. The author finds there is a lot of information on screen
+  that is hard to interpret (after the smuggling run, 2026-11-28).
+  - Cover everything a hex can show: ships (and the faint ghost of where a patrol
+    will be), wrecks and cargo pips, rocks, their heading arrows and ghosts,
+    moons, planets, relays and scan rings, move outlines (safe or stunt),
+    targets, gun range, exit column, red watched hexes and unseen dots, and
+    trails. A hex with several should list them all.
+  - Touch has no mouseover, so it needs its own gesture (a long press, perhaps).
+  - The boarding deck plan could use the same help.
+
 ## Experiments
 
 - [ ] **Try an Android build.** This might be a game worth playing on a phone.
